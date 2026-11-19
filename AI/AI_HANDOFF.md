@@ -157,3 +157,14 @@ _Cập nhật: 2026-11-02 (Asia/Ho_Chi_Minh) · Agent: Claude (Cowork, cloud ses
 - **REA** (`inspect_pe_imports`): đối chiếu 371 import của `gamemd.exe` với 48 hook → 4 lỗ hổng. Chi tiết: `AI/security/20261119/guard-audit.md`. Đã vá `portable.c` (48 → 56 hook): `StgCreateDocfile`/`StgOpenStorage` (ole32 tự gọi CreateFile qua IAT của nó, không bị vá), `GetTempFileName*` (chuyển hướng sang `portable\temp`), `CreateProcess*` (chỉ cho chạy file trong thư mục game, ghi log `CHILD`), `SetCurrentDirectory*` (ghi log `CWD-OUT`). Registry: cả 9 hàm `Reg*` game dùng đều đã hook; không thấy dấu hiệu game tra hàm bằng `GetProcAddress` để lách IAT.
 - **CHƯA LÀM:** dựng lại `BINKW32.DLL`. Cần `i686-w64-mingw32-gcc`; container không vào được repo Debian, VM trên máy không có quyền root. Bản thử bằng zig link đúng 83 forward nhưng import thêm `api-ms-win-crt-*` nên bỏ. **4 lỗ hổng vẫn còn trên máy cho tới khi dựng lại DLL.**
 - REA trên máy này không có provider dịch ngược (chưa đặt `GHIDRA_INSTALL_DIR`), nên chưa truy được điểm gọi `CreateProcessA` / `GetTempFileNameA` để biết chính xác tiến trình con và thư mục tạm.
+
+## 2026-11-19 — Git: repo đã tách nhánh, CHƯA PUSH được
+- **Remote đã đổi:** `origin/main` của `haitruonginfotech/ra2026` nay là **RA Reborn** (game dựa trên OpenRA, commit `2446453` "RA Reborn: new OpenRA-based game on main (old Ra2026 kept on ra2026-legacy)"). Dự án Ra2026 portable nằm ở nhánh **`origin/ra2026-legacy`** (tip `7a067ff`). Tuyệt đối **không** push Ra2026 vào `main` nữa.
+- Repo cục bộ trước đó đứng ở `a369324` (cũ 2 commit so với `7a067ff`) nhưng thư mục làm việc đã là trạng thái của `7a067ff` → đã `git reset --mixed origin/ra2026-legacy`, nên commit mới chỉ chứa đúng việc của phiên này (12 file).
+- Nhánh cục bộ `main` đã đổi tên thành **`ra2026-legacy`** và đặt upstream `origin/ra2026-legacy`, để `git push` không bắn vào nhánh RA Reborn.
+- **CHƯA PUSH** — commit `e3d8206` đang nằm cục bộ (ahead 1). Không có cách push từ phiên này: shell trên VM của máy không có credential GitHub (`could not read Username`), container của phiên không được cấp quyền repo (`add_repo` bị từ chối). Người dùng chạy một lệnh là xong:
+  ```
+  cd /d D:\games\Ra2\Ra2026
+  git push origin ra2026-legacy
+  ```
+- Rule 9 trong `AI/PROJECT_RULES.md` nói "push lên origin/main" — nay phải hiểu là **`origin/ra2026-legacy`**. Nên sửa lại rule 9 khi người dùng xác nhận.
