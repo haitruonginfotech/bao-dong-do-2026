@@ -11,6 +11,10 @@
  *     opened READ-ONLY (so nothing can be written there)
  *   - file writes / directory creation / delete / move outside the game
  *     folder are refused and logged to <game>\portable\blocked.log
+ *   - OLE storage files (StgCreateDocfile / StgOpenStorage), child processes
+ *     (CreateProcess) and temporary files (GetTempFileName) are kept inside
+ *     the folder too; ole32 calls CreateFile through its OWN import table,
+ *     which patch_all() never sees, and a child process would run unguarded
  *   - CoCreateInstance: when Windows says a class is not registered (because
  *     the game registered it only in the virtual registry, e.g. Blowfish.dll),
  *     the in-proc server DLL listed there is loaded straight from the game
@@ -29,6 +33,7 @@
 static WCHAR g_dir[MAX_PATH];      /* game folder, long form, no trailing slash */
 static WCHAR g_dirShort[MAX_PATH]; /* 8.3 form */
 static WCHAR g_portable[MAX_PATH];
+static WCHAR g_temp[MAX_PATH];     /* <game>\portable\temp */
 static HMODULE g_self;
 static CRITICAL_SECTION g_cs;
 
@@ -707,6 +712,118 @@ static BOOL WINAPI H_WritePrivateProfileSectionA(LPCSTR a, LPCSTR s, LPCSTR f)
 static BOOL WINAPI H_WriteProfileStringA(LPCSTR a, LPCSTR k, LPCSTR v) { logline(L"WriteProfileString", L"win.ini"); SetLastError(ERROR_ACCESS_DENIED); return FALSE; }
 static BOOL WINAPI H_WriteProfileStringW(LPCWSTR a, LPCWSTR k, LPCWSTR v) { logline(L"WriteProfileString", L"win.ini"); SetLastError(ERROR_ACCESS_DENIED); return FALSE; }
 
+
+/* -------------------------------------------- lo hong tim ra ngay 19/11/2026
+ * Doi chieu bang import that cua game.exe / gamemd.exe (REA, inspect_pe_imports)
+ * voi danh sach hook: bon duong ghi ra ngoai thu muc van con mo. */
+
+/* (a) OLE structured storage: ole32 tu goi CreateFile trong IAT CUA CHINH NO.
+ *     ole32 nam o system32 nen patch_all() khong va no -> phai chan tai day. */
+static HRESULT WINAPI H_StgCreateDocfile(const WCHAR *name, DWORD mode, DWORD reserved, IStorage **out)
+{
+    if (name && !inside_w(name)) { logline(L"StgCreateDocfile", name); return STG_E_ACCESSDENIED; }
+    return StgCreateDocfile(name, mode, reserved, out);
+}
+static HRESULT WINAPI H_StgOpenStorage(const WCHAR *name, IStorage *pri, DWORD mode,
+                                       SNB exclude, DWORD reserved, IStorage **out)
+{
+    if (name && (mode & (STGM_WRITE | STGM_READWRITE)) && !inside_w(name)) {
+        logline(L"StgOpenStorage(write)", name);
+        return STG_E_ACCESSDENIED;
+    }
+    return StgOpenStorage(name, pri, mode, exclude, reserved, out);
+}
+
+/* (b) GetTempFileName tao san file 0 byte trong thu muc duoc truyen vao
+ *     (thuong la %TEMP%) -> chuyen huong sang <game>\portable\temp. */
+static void temp_ready(void)
+{
+    CreateDirectoryW(g_portable, NULL);
+    CreateDirectoryW(g_temp, NULL);
+}
+static UINT WINAPI H_GetTempFileNameA(LPCSTR dir, LPCSTR pre, UINT uniq, LPSTR out)
+{
+    WCHAR w[MAX_PATH * 2];
+    char redir[MAX_PATH];
+    if (dir && !inside_w(a2w(dir, w, MAX_PATH * 2))) {
+        temp_ready();
+        WideCharToMultiByte(CP_ACP, 0, g_temp, -1, redir, sizeof redir, NULL, NULL);
+        logtag("REDIRECT", L"GetTempFileName", w);
+        return GetTempFileNameA(redir, pre, uniq, out);
+    }
+    return GetTempFileNameA(dir, pre, uniq, out);
+}
+static UINT WINAPI H_GetTempFileNameW(LPCWSTR dir, LPCWSTR pre, UINT uniq, LPWSTR out)
+{
+    if (dir && !inside_w(dir)) {
+        temp_ready();
+        logtag("REDIRECT", L"GetTempFileName", dir);
+        return GetTempFileNameW(g_temp, pre, uniq, out);
+    }
+    return GetTempFileNameW(dir, pre, uniq, out);
+}
+
+/* (c) CreateProcess: tien trinh con KHONG co lop chan (IAT cua no khong duoc
+ *     va), nen chi cho chay file nam trong thu muc game, va ghi log moi lan.
+ *     gamemd.exe co chuoi "mphmd.exe", game.exe co "mph.exe" va ca hai co
+ *     "SUN.exe": day la nhung tien trinh con co the duoc goi. */
+static const WCHAR *first_token(const WCHAR *cmd, WCHAR *buf, int cap)
+{
+    int i = 0;
+    if (!cmd) return NULL;
+    while (*cmd == L' ' || *cmd == L'\t') cmd++;
+    if (*cmd == L'"') {
+        cmd++;
+        while (*cmd && *cmd != L'"' && i < cap - 1) buf[i++] = *cmd++;
+    } else {
+        while (*cmd && *cmd != L' ' && *cmd != L'\t' && i < cap - 1) buf[i++] = *cmd++;
+    }
+    buf[i] = 0;
+    return i ? buf : NULL;
+}
+static int child_ok(const WCHAR *app, const WCHAR *cmd)
+{
+    WCHAR buf[MAX_PATH * 2];
+    const WCHAR *tgt = app && *app ? app : first_token(cmd, buf, MAX_PATH * 2);
+    if (!tgt) return 1;                       /* khong doc duoc: de Windows quyet dinh */
+    if (!inside_w(tgt)) { logline(L"CreateProcess", tgt); return 0; }
+    logtag("CHILD", L"CreateProcess", tgt);   /* chay duoc, nhung khong co lop chan */
+    return 1;
+}
+static BOOL WINAPI H_CreateProcessA(LPCSTR app, LPSTR cmd, LPSECURITY_ATTRIBUTES pa, LPSECURITY_ATTRIBUTES ta,
+                                    BOOL inh, DWORD fl, LPVOID env, LPCSTR cd,
+                                    LPSTARTUPINFOA si, LPPROCESS_INFORMATION pi)
+{
+    WCHAR wa[MAX_PATH * 2], wc[MAX_PATH * 2];
+    if (!child_ok(app ? a2w(app, wa, MAX_PATH * 2) : NULL, cmd ? a2w(cmd, wc, MAX_PATH * 2) : NULL)) {
+        SetLastError(ERROR_ACCESS_DENIED);
+        return FALSE;
+    }
+    return CreateProcessA(app, cmd, pa, ta, inh, fl, env, cd, si, pi);
+}
+static BOOL WINAPI H_CreateProcessW(LPCWSTR app, LPWSTR cmd, LPSECURITY_ATTRIBUTES pa, LPSECURITY_ATTRIBUTES ta,
+                                    BOOL inh, DWORD fl, LPVOID env, LPCWSTR cd,
+                                    LPSTARTUPINFOW si, LPPROCESS_INFORMATION pi)
+{
+    if (!child_ok(app, cmd)) { SetLastError(ERROR_ACCESS_DENIED); return FALSE; }
+    return CreateProcessW(app, cmd, pa, ta, inh, fl, env, cd, si, pi);
+}
+
+/* (d) SetCurrentDirectory: duong dan tuong doi duoc GetFullPathName giai bang
+ *     thu muc hien hanh, nen doi thu muc ra ngoai lam moi lenh ghi tuong doi
+ *     bi tu choi. Khong can, chi ghi log de giai thich duoc truong hop do. */
+static BOOL WINAPI H_SetCurrentDirectoryA(LPCSTR p)
+{
+    WCHAR w[MAX_PATH * 2];
+    if (p && !inside_w(a2w(p, w, MAX_PATH * 2))) logtag("CWD-OUT", L"SetCurrentDirectory", w);
+    return SetCurrentDirectoryA(p);
+}
+static BOOL WINAPI H_SetCurrentDirectoryW(LPCWSTR p)
+{
+    if (p && !inside_w(p)) logtag("CWD-OUT", L"SetCurrentDirectory", p);
+    return SetCurrentDirectoryW(p);
+}
+
 static void patch_module(HMODULE m);
 
 /* ------------------------------------------------- COM (registration-free) */
@@ -793,6 +910,7 @@ static HOOK g_hooks[] = {
     HK("advapi32.dll", RegEnumKeyExA), HK("advapi32.dll", RegEnumKeyA),
     HK("advapi32.dll", RegQueryInfoKeyA),
     HK("ole32.dll", CoCreateInstance),
+    HK("ole32.dll", StgCreateDocfile), HK("ole32.dll", StgOpenStorage),
     HK("kernel32.dll", CreateFileA), HK("kernel32.dll", CreateFileW),
     HK("kernel32.dll", CreateDirectoryA), HK("kernel32.dll", CreateDirectoryW),
     HK("kernel32.dll", RemoveDirectoryA), HK("kernel32.dll", RemoveDirectoryW),
@@ -804,6 +922,9 @@ static HOOK g_hooks[] = {
     HK("kernel32.dll", WritePrivateProfileStringA), HK("kernel32.dll", WritePrivateProfileStringW),
     HK("kernel32.dll", WritePrivateProfileSectionA),
     HK("kernel32.dll", WriteProfileStringA), HK("kernel32.dll", WriteProfileStringW),
+    HK("kernel32.dll", GetTempFileNameA), HK("kernel32.dll", GetTempFileNameW),
+    HK("kernel32.dll", CreateProcessA), HK("kernel32.dll", CreateProcessW),
+    HK("kernel32.dll", SetCurrentDirectoryA), HK("kernel32.dll", SetCurrentDirectoryW),
     HK("kernel32.dll", LoadLibraryA), HK("kernel32.dll", LoadLibraryW),
     HK("kernel32.dll", LoadLibraryExA), HK("kernel32.dll", LoadLibraryExW),
 };
@@ -888,6 +1009,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r)
         if (slash) *slash = 0;
         if (!GetShortPathNameW(g_dir, g_dirShort, MAX_PATH)) g_dirShort[0] = 0;
         wsprintfW(g_portable, L"%s\\portable", g_dir);
+        wsprintfW(g_temp, L"%s\\portable\\temp", g_dir);
         resolve_hooks();
         patch_all();
     }

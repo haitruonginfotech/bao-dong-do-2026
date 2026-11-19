@@ -14,7 +14,7 @@ A **portable** setup for Red Alert 2 + Yuri's Revenge: the game **writes nothing
 
 ## 1. Layout
 
-The repository root **is the game folder** (on the author's machine: `E:\games\Ra2\Ra2026`).
+The repository root **is the game folder** (on the author's machine: `D:\games\Ra2\Ra2026`).
 
 | Path | Contents |
 |---|---|
@@ -26,6 +26,8 @@ The repository root **is the game folder** (on the author's machine: `E:\games\R
 | `AI/tools/src/` | Source: `portable-guard`, `mod-editor`, `guide` |
 | `AI/mod/` | Reference rules: official & modded, both games |
 | `AI/security/20261030/findings.md` | Malware scan results |
+| `AI/security/20261119/guard-audit.md` | Write-guard audit: gaps found and how they are plugged |
+| `AI/mod/vera20k-refs.md` | Where the rules knowledge was cross-checked (VERA20K) |
 | `AI/AI_HANDOFF.md`, `AI/PROJECT_RULES.md` | Detailed status & project rules |
 
 Every other game file in the folder is ignored by `.gitignore`.
@@ -63,7 +65,7 @@ Byte-for-byte comparison with the original repack: **296 game files unchanged**.
 The project works on Windows 10 and 11 (64-bit, ARM PCs included). `BINKW32.DLL` and `Play_*.exe` only call libraries present in every Windows version (kernel32, advapi32, user32, msvcrt). Notes:
 
 - **No** compatibility mode or *Run as administrator* is needed. Turn them off if set: the portable build does not need admin rights.
-- Keep the game folder on its own drive (e.g. `E:\games\Ra2\Ra2026`). **Do not** put it in `C:\Program Files` (writes are blocked) or a OneDrive folder (Desktop/Documents are often synced by OneDrive).
+- Keep the game folder on its own drive (e.g. `D:\games\Ra2\Ra2026`). **Do not** put it in `C:\Program Files` (writes are blocked) or a OneDrive folder (Desktop/Documents are often synced by OneDrive).
 - **SmartScreen:** if you download the repo as a ZIP, Windows may show “Windows protected your PC” when opening `Play_*.exe`. Click *More info → Run anyway*, or right-click the ZIP → *Properties → Unblock* before extracting. Cloning with `git` avoids this.
 - **Smart App Control** (on by default only on clean installs of Windows 11 22H2+) can block unsigned executables outright: the self-built `Play_*.exe`, and the repack's `game.exe`/`gamemd.exe`. Check *Windows Security → App & browser control → Smart App Control*; it must be Off to play.
 - **Microsoft Defender** may flag `BINKW32.DLL` because it patches the game's import table (to block writes). If it is quarantined, restore it and add the `Ra2026` folder to *Exclusions*. Source code is in `AI/tools/src/portable-guard/`.
@@ -77,6 +79,8 @@ The project works on Windows 10 and 11 (64-bit, ARM PCs included). `BINKW32.DLL`
 3. Pick a rule set: the bundled mod or the official rules.
 4. Edit cost, strength, speed, weapons, superweapons, general rules… or use **Mod nhanh** (quick mod).
 5. Click **Lưu vào game** (Save to game), then start `Play_YR` / `Play_RA2` to test.
+
+**Kiểm tra luật** (Check rules) scans the open ruleset and lists the lines the engine actually **ignores**: a locomotor CLSID the engine does not install, a misspelled `MovementZone`, veterancy abilities outside the 18 names the engine accepts, weapons / warheads / prerequisites pointing at sections that do not exist, and `UIName` strings missing from the language file. The mod bundled with this repack currently has 6 errors and 32 warnings.
 
 `Ctrl+Z` undoes. Previous files are backed up in `mod_backups\`. **Khôi phục…** (Restore) returns the game to the official or the bundled mod rules. LAN play: every PC must use the same rules file.
 
@@ -100,6 +104,11 @@ See [`AI/tools/src/README.md`](AI/tools/src/README.md): mingw-w64 for the DLL/EX
 ---
 
 ## 7. Changelog
+
+### 2026-11-19
+- 🔎 **"Check rules" button in the Mod Editor**: finds rule lines the engine really ignores — a locomotor CLSID the engine never installs (the bundled mod gives the Goliath Tiberian Sun's *Mech* locomotor, so it drives like an ordinary vehicle), a misspelled `MovementZone`, four `VeteranAbillities=` lines with one L too many that therefore do nothing, lists pointing at missing sections, and `UIName` strings absent from the language file.
+- 📖 **Readable change list**: the rules dictionary grew from 85 to about 280 keys with a label and an explanation, and cryptic values are translated in place (`Locomotor` → "walks", `MovementZone=Infantry`, `Category=Soldier`). Cross-checked against VERA20K's technical documentation; see `AI/mod/vera20k-refs.md`.
+- 🛡️ **Write-guard audit with REA**: all 371 real imports of `gamemd.exe` compared against the 48 hooks, which found four paths that could still write outside the game folder (ole32's `StgCreateDocfile`/`StgOpenStorage`, `GetTempFileName`, `CreateProcess`, plus `SetCurrentDirectory` causing confusing failures). The source is patched (48 → 56 hooks); **`BINKW32.DLL` has not been rebuilt**, so the gaps remain until it is rebuilt with mingw-w64. Details in `AI/security/20261119/guard-audit.md`.
 
 ### 2026-11-04
 - 🐞 **Fixed “\*\*\*FATAL\*\*\* String Manager failed to initialize properly” on Windows**: the game registers `Blowfish.dll` (COM) in the virtual registry, but Windows' `CoCreateInstance` only reads the real registry. `BINKW32.DLL` now loads `Blowfish.dll` straight from the game folder when Windows reports the class as not registered. Still nothing is written to the real registry. `portable\blocked.log` gains `COM-PORTABLE` lines (normal, not errors).
@@ -135,6 +144,7 @@ See [`AI/tools/src/README.md`](AI/tools/src/README.md): mingw-w64 for the DLL/EX
 
 ## 8. Not yet verified
 
+- The four write-guard gaps (see 2026-11-19) are patched in `portable.c` but **`BINKW32.DLL` has not been rebuilt**, so they are not plugged yet and nothing has been tested on Windows.
 - Running the game on real Windows 11 with the guard installed. Tested under Wine reporting Windows 11 (build 22000): YR and RA2 start via `Play_*.exe`, registry goes to `portable\registry.txt`, nothing is written outside the folder. Wine is no substitute for real Windows (graphics, Defender, Smart App Control).
 - The Mod Editor's Open folder / Save / Restore / Performance buttons in real Chrome/Edge (tested with a simulated folder in Chromium).
 - The real-world lag reduction of each Performance option; removing building smoke/fire has not been tried in-game.

@@ -1,4 +1,4 @@
-# PROJECT_RULES — Ra2026 (gốc repo = E:\games\Ra2\Ra2026)
+# PROJECT_RULES — Ra2026 (gốc repo = `D:\games\Ra2\Ra2026`, trước 19/11/2026 là ổ E:)
 
 1. **Gốc repo là thư mục game `Ra2026`.** Chỉ các file của dự án được đưa lên git (xem `.gitignore`): `BINKW32.DLL`, `Play_RA2.exe`, `Play_YR.exe`, `AI/`, `README.md`, `README.en.md`, `.gitignore`. **Không bao giờ** commit file game của EA (exe, mix, csf, ini game, save...). GitHub cũng từ chối file > 100 MB (`ra2.mix`, `ra2md.mix`).
 2. **Không sửa file game gốc** ngoài các thay đổi tích hợp đã ghi trong `AI/AI_HANDOFF.md`. Đặc biệt: không ghi đè `Readme.txt` của game (Windows không phân biệt hoa/thường → README dự án dùng `.md`).

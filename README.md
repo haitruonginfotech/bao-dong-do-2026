@@ -14,7 +14,7 @@ Bản chơi **portable** của Red Alert 2 + Yuri's Revenge (Báo Động Đỏ 
 
 ## 1. Cấu trúc
 
-Gốc repo **chính là thư mục game** (trên máy tác giả: `E:\games\Ra2\Ra2026`).
+Gốc repo **chính là thư mục game** (trên máy tác giả: `D:\games\Ra2\Ra2026`).
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -26,6 +26,8 @@ Gốc repo **chính là thư mục game** (trên máy tác giả: `E:\games\Ra2\
 | `AI/tools/src/` | Mã nguồn: `portable-guard`, `mod-editor`, `guide` |
 | `AI/mod/` | Luật tham chiếu: chính thức & mod của 2 game |
 | `AI/security/20261030/findings.md` | Kết quả quét virus |
+| `AI/security/20261119/guard-audit.md` | Soi lớp chặn ghi: lỗ hổng tìm được và cách vá |
+| `AI/mod/vera20k-refs.md` | Nguồn đối chiếu kiến thức luật chơi (VERA20K) |
 | `AI/AI_HANDOFF.md`, `AI/PROJECT_RULES.md` | Trạng thái chi tiết & quy tắc dự án |
 
 Mọi file game khác trong thư mục đều bị `.gitignore` bỏ qua.
@@ -63,7 +65,7 @@ So từng byte với bản repack gốc: **296 file game giữ nguyên**. Repo c
 Dự án dùng được trên Windows 10 và 11 (64-bit, cả máy ARM). `BINKW32.DLL` và `Play_*.exe` chỉ gọi các thư viện có sẵn trong mọi bản Windows (kernel32, advapi32, user32, msvcrt). Lưu ý:
 
 - **Không cần** chế độ tương thích (Compatibility mode) hay *Run as administrator*. Nếu đã bật thì nên tắt: chạy bằng quyền admin không cần thiết cho bản portable.
-- Để thư mục game ở ổ riêng (vd `E:\games\Ra2\Ra2026`). **Không** đặt trong `C:\Program Files` (Windows chặn ghi) hay thư mục OneDrive (Desktop/Documents thường được OneDrive đồng bộ).
+- Để thư mục game ở ổ riêng (vd `D:\games\Ra2\Ra2026`). **Không** đặt trong `C:\Program Files` (Windows chặn ghi) hay thư mục OneDrive (Desktop/Documents thường được OneDrive đồng bộ).
 - **SmartScreen:** nếu tải repo bằng file ZIP, Windows có thể hiện “Windows protected your PC” khi mở `Play_*.exe`. Bấm *More info → Run anyway*, hoặc chuột phải file ZIP → *Properties → Unblock* trước khi giải nén. Clone bằng `git` thì không bị.
 - **Smart App Control** (chỉ bật sẵn trên máy cài mới Windows 11 22H2 trở lên) có thể chặn hẳn các file exe không có chữ ký số: `Play_*.exe` tự build, và cả `game.exe`/`gamemd.exe` của bản repack. Xem ở *Windows Security → App & browser control → Smart App Control*. Muốn chơi thì phải để Off.
 - **Microsoft Defender** có thể nghi ngờ `BINKW32.DLL` vì nó sửa bảng import của game (để chặn ghi). Nếu bị cách ly, khôi phục và thêm thư mục `Ra2026` vào *Exclusions*. Mã nguồn ở `AI/tools/src/portable-guard/`.
@@ -77,6 +79,8 @@ Dự án dùng được trên Windows 10 và 11 (64-bit, cả máy ARM). `BINKW3
 3. Chọn bộ luật: bản mod có sẵn hoặc bản chính thức.
 4. Sửa giá, máu, tốc độ, vũ khí, siêu vũ khí, luật chung… hoặc dùng **Mod nhanh**.
 5. Bấm **Lưu vào game** rồi mở `Play_YR` / `Play_RA2` để chơi thử.
+
+Nút **Kiểm tra luật** soi bộ luật đang mở và chỉ ra những dòng engine sẽ **bỏ qua**: mã cách di chuyển engine không cài, `MovementZone` sai tên, khả năng lên cấp viết sai, vũ khí / đầu nổ / công trình cần trước trỏ tới mục không tồn tại, tên chưa có trong file ngôn ngữ. Bản mod có sẵn trong game đang có 6 lỗi và 32 cảnh báo.
 
 `Ctrl+Z` để hoàn tác. File cũ được sao lưu vào `mod_backups\`. Nút **Khôi phục…** đưa game về bản chính thức hoặc bản mod có sẵn. Chơi LAN: mọi máy phải dùng cùng file luật.
 
@@ -100,6 +104,11 @@ Xem [`AI/tools/src/README.md`](AI/tools/src/README.md): mingw-w64 cho DLL/EXE, P
 ---
 
 ## 7. Lịch sử thay đổi
+
+### 2026-11-19
+- 🔎 **Nút "Kiểm tra luật" trong Mod Editor**: tìm những dòng luật engine thực sự bỏ qua — mã cách di chuyển engine không cài (bản mod có sẵn gán locomotor *Mech* của Tiberian Sun cho quân Goliath, nên nó chạy như xe thường), `MovementZone` sai tên, 4 dòng `VeteranAbillities=` thừa chữ L nên vô tác dụng, danh sách trỏ tới mục không tồn tại, `UIName` chưa có chữ trong file ngôn ngữ.
+- 📖 **Bảng Thay đổi dễ đọc hơn**: từ điển khóa luật mở rộng 85 → ~280 khóa có nhãn và giải thích tiếng Việt; giá trị khó hiểu được dịch ngay tại chỗ (`Locomotor` → "Đi bộ (Walk)", `MovementZone=Infantry` → "Bộ binh", `Category=Soldier` → "Lính"). Nguồn đối chiếu: tài liệu kỹ thuật của VERA20K, xem `AI/mod/vera20k-refs.md`.
+- 🛡️ **Soi lớp chặn ghi bằng REA**: đối chiếu 371 import thật của `gamemd.exe` với 48 hook, tìm ra 4 đường còn ghi được ra ngoài thư mục (`StgCreateDocfile`/`StgOpenStorage` của ole32, `GetTempFileName`, `CreateProcess`, và `SetCurrentDirectory` gây lỗi khó hiểu). Đã vá mã nguồn (48 → 56 hook); **`BINKW32.DLL` chưa dựng lại** nên các lỗ hổng này vẫn còn cho tới khi dựng lại bằng mingw-w64. Chi tiết: `AI/security/20261119/guard-audit.md`.
 
 ### 2026-11-04
 - 🐞 **Sửa lỗi “\*\*\*FATAL\*\*\* String Manager failed to initialize properly” khi mở game trên Windows**: game đăng ký `Blowfish.dll` (COM) vào registry ảo, nhưng `CoCreateInstance` của Windows chỉ đọc registry thật. `BINKW32.DLL` giờ nạp thẳng `Blowfish.dll` từ thư mục game khi Windows báo chưa đăng ký. Vẫn không ghi gì vào registry thật. `portable\blocked.log` có thêm dòng `COM-PORTABLE` (bình thường, không phải lỗi).
@@ -135,6 +144,7 @@ Xem [`AI/tools/src/README.md`](AI/tools/src/README.md): mingw-w64 cho DLL/EXE, P
 
 ## 8. Chưa kiểm chứng
 
+- 4 lỗ hổng của lớp chặn ghi (mục 19/11) đã vá trong `portable.c` nhưng **chưa dựng lại `BINKW32.DLL`**, nên chưa có tác dụng và cũng chưa thử trên Windows.
 - Chạy game trên Windows 11 thật sau khi cài lớp chặn. Đã thử trên Wine giả lập Windows 11 (build 22000): YR và RA2 khởi động qua `Play_*.exe`, registry ghi vào `portable\registry.txt`, không ghi gì ra ngoài thư mục. Wine không thay được Windows thật (đồ họa, Defender, Smart App Control).
 - Các nút Mở thư mục / Lưu / Khôi phục / Hiệu năng của Mod Editor trên Chrome/Edge thật (đã thử bằng thư mục giả lập trong Chromium).
 - Mức giảm giật thực tế của từng tùy chọn Hiệu năng; “Bỏ khói lửa trên công trình” chưa thử trong game.

@@ -1,4 +1,6 @@
-# AI_HANDOFF — E:\games\Ra2
+# AI_HANDOFF — Ra2026
+
+> **Đường dẫn (19/11/2026):** thư mục dự án nay là `D:\games\Ra2\Ra2026`. Các mục lịch sử phía dưới giữ nguyên đường dẫn `E:\games\Ra2\...` như lúc ghi.
 
 _Cập nhật: 2026-11-02 (Asia/Ho_Chi_Minh) · Agent: Claude (Cowork, cloud session + device bridge tới máy haitruong-it)_
 
@@ -143,3 +145,15 @@ _Cập nhật: 2026-11-02 (Asia/Ho_Chi_Minh) · Agent: Claude (Cowork, cloud ses
 - BINKW32.DLL mới: SHA-256 2800ed0b7ea7682ea95776bace6e47f3f979ba773a9d3b67491d4fc44257701c (cũ b09599b1…).
 - Kiểm chứng (Wine 9, giả lập Windows 11): YR và RA2 đều 2 dòng COM-PORTABLE (tạo Blowfish thành công), registry thật 0 khóa Westwood/1440AD10. Chưa kiểm chứng trên Windows thật → người dùng mở lại Play_YR.
 
+## 2026-11-19 — Lấy kiến thức từ VERA20K vào Mod Editor + soi lớp chặn bằng REA
+- Người dùng kết nối thêm `D:\games\Ra2\vera20k-main` (VERA20K, engine YR viết lại bằng Rust, GPLv3). **Không tích hợp mã** (khác hẳn công nghệ, GPLv3 + điều khoản bổ sung, repo ta không có LICENSE, họ dựa trên bản mua hợp pháp). Chỉ lấy **kiến thức**, ghi nguồn: `AI/mod/vera20k-refs.md`.
+- **Mod Editor** (`template.html` → `RA2_Mod_Editor.html`, SHA-256 `82071bc7…`):
+  - `KEYDOC` mở rộng 85 → ~280 khóa có nhãn + giải thích tiếng Việt (nguồn đối chiếu: doc-comment ~1.400 khóa trong `src/rules/*.rs` của VERA20K). Khóa dạng số trong danh sách (`79=SOVJET`) hiện "Dòng số 79".
+  - `fmtVal()` dịch giá trị trong bảng Thay đổi: `Locomotor` (9 CLSID), `MovementZone` (13 tên), `Category`, `BuildCat`, `PipScale`, `InfDeath=9`.
+  - **Nút mới "Kiểm tra luật"** (`#b-lint`, `lint()` + `lintHTML()`): tìm dòng engine sẽ bỏ qua — CLSID locomotor engine không cài, `MovementZone` sai tên, khả năng lên cấp ngoài 18 tên engine nhận, `VeteranAbillities` viết sai, vũ khí/đầu nổ/đầu đạn/`DeploysInto`/`Spawns`/`Dock` trỏ tới mục không có, `Prerequisite` và `Owner` không tồn tại, `UIName` thiếu trong `.csf`, xây được mà không có cameo. Bản mod YR: **6 lỗi, 32 cảnh báo, 2 ghi chú**, mở trong 85 ms.
+  - Phát hiện trong bản mod `expandmd03.mix`: `GOLIATH` dùng locomotor **Mech** của Tiberian Sun (engine YR không cài → chạy như xe thường, `WalkRate` vô nghĩa); **4 dòng `VeteranAbillities=`** thừa chữ L nên vô tác dụng; 6 danh sách trỏ tới mục không tồn tại (YDUM, APACHE, CASYDN01, CATIME, CALA02, CALOND02).
+  - Kiểm chứng (Playwright + Chrome trong container): `test_changes` (301 nhóm / 568 dòng, 226 ms), `test2`, `test_layout` 9/9 cỡ màn hình (không cuộn ngang, nút Lưu luôn hiện), `test_perf`, `test_sharp`, `test_lint` (mới) — không lỗi console. Bản build trong container và bản ghi ra máy **trùng SHA-256**.
+  - `test_sharp.js`: trước đây phụ thuộc `ddraw.ini` thật của máy; nay tự đưa fixture về trạng thái "mờ" (`d3d9linear=true`, `maintas=false`, shader bilinear) nên không hỏng khi người dùng đã bấm "Hình nét nhất". (Máy hiện tại **đã** áp dụng: `shader=nearest-neighbor`, `maintas=true`, `d3d9linear=false` — trái với ghi chú 02/11 "chưa thay đổi gì".)
+- **REA** (`inspect_pe_imports`): đối chiếu 371 import của `gamemd.exe` với 48 hook → 4 lỗ hổng. Chi tiết: `AI/security/20261119/guard-audit.md`. Đã vá `portable.c` (48 → 56 hook): `StgCreateDocfile`/`StgOpenStorage` (ole32 tự gọi CreateFile qua IAT của nó, không bị vá), `GetTempFileName*` (chuyển hướng sang `portable\temp`), `CreateProcess*` (chỉ cho chạy file trong thư mục game, ghi log `CHILD`), `SetCurrentDirectory*` (ghi log `CWD-OUT`). Registry: cả 9 hàm `Reg*` game dùng đều đã hook; không thấy dấu hiệu game tra hàm bằng `GetProcAddress` để lách IAT.
+- **CHƯA LÀM:** dựng lại `BINKW32.DLL`. Cần `i686-w64-mingw32-gcc`; container không vào được repo Debian, VM trên máy không có quyền root. Bản thử bằng zig link đúng 83 forward nhưng import thêm `api-ms-win-crt-*` nên bỏ. **4 lỗ hổng vẫn còn trên máy cho tới khi dựng lại DLL.**
+- REA trên máy này không có provider dịch ngược (chưa đặt `GHIDRA_INSTALL_DIR`), nên chưa truy được điểm gọi `CreateProcessA` / `GetTempFileNameA` để biết chính xác tiến trình con và thư mục tạm.

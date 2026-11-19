@@ -217,6 +217,7 @@ dialog::backdrop{background:#17212B99}
   <button class="btn" id="b-perf" title="Giảm giật khi đông quân, làm nét hình">Hiệu năng</button>
   <button class="btn" id="b-undo" title="Hoàn tác (Ctrl+Z)" disabled>Hoàn tác</button>
   <button class="btn" id="b-changes">Thay đổi<span class="count" id="nchg">0</span></button>
+  <button class="btn" id="b-lint" title="Tìm dòng luật engine bỏ qua hoặc trỏ sai">Kiểm tra luật</button>
   <button class="btn" id="b-restore">Khôi phục…</button>
   <button class="btn primary" id="b-save">Lưu vào game</button>
   </div>
@@ -235,6 +236,7 @@ dialog::backdrop{background:#17212B99}
 <dialog id="dlg-start"></dialog>
 <dialog id="dlg-quick"></dialog>
 <dialog id="dlg-changes"></dialog>
+<dialog id="dlg-lint"></dialog>
 <dialog id="dlg-save"></dialog>
 <dialog id="dlg-restore"></dialog>
 <dialog id="dlg-clone"></dialog>
@@ -967,7 +969,11 @@ $('#b-restore').onclick = () => {
 };
 
 /* ---------------- danh sách thay đổi ---------------- */
-// giải thích thêm cho các khóa ngoài bảng F / GENERAL_FIELDS
+/* ---------------- từ điển khóa luật ----------------
+   Giải thích thêm cho các khóa ngoài bảng F / GENERAL_FIELDS.
+   Tên khóa, giá trị engine nhận và giá trị gốc được đối chiếu với tài liệu
+   kỹ thuật của VERA20K (github.com/YuriPlanet/vera20k, GPLv3) ngày 19/11/2026;
+   lời giải thích do dự án này tự viết. */
 const KEYDOC = {
   MaxDebris:['Mảnh vỡ tối đa','Số mảnh vỡ văng ra tối đa khi bị phá hủy / khi nổ. Ít mảnh hơn = nhẹ máy hơn.'],
   MinDebris:['Mảnh vỡ tối thiểu','Số mảnh vỡ ít nhất văng ra khi bị phá hủy / khi nổ.'],
@@ -977,16 +983,304 @@ const KEYDOC = {
   DamageParticleSystems:['Khói lửa khi hư hại','Hiệu ứng khói/lửa trên công trình bị hư hại.'],
   Image:['Hình dùng chung','Lấy hình (art) của mục khác.'], Cameo:['Ảnh nút xây',''],
   Verses:['Hệ số sát thương theo giáp','Phần trăm sát thương lên từng loại giáp: none, flak, plate, light, medium, heavy, wood, steel, concrete, special_1, special_2.'],
-  Explodes:['Nổ khi bị phá',''], Invisible:['Ẩn',''], Sight:['Tầm nhìn','Số ô nhìn thấy xung quanh.'],
+  Explodes:['Nổ khi bị phá',''], Invisible:['Ẩn',''],
+
+  /* --- máy tính (AI), chọn mục tiêu --- */
+  ThreatPosed:['Mức nguy hiểm (máy đánh giá)','Điểm nguy hiểm máy dùng khi chọn mục tiêu. Gốc 0 = máy không tự coi đây là mối đe dọa.'],
+  SpecialThreatValue:['Điểm nguy hiểm đặc biệt','Cộng thêm vào điểm nguy hiểm khi máy chấm mục tiêu.'],
+  ThreatAvoidanceCoefficient:['Mức né nguy hiểm','Càng cao thì quân càng tránh đi qua chỗ nguy hiểm.'],
+  ToProtect:['Máy ưu tiên bảo vệ','Máy giữ quân này lại trong căn cứ và che chắn cho nó.'],
+  AIBuildThis:['Máy được xây','Máy tính có đưa mục này vào kế hoạch xây căn cứ hay không.'],
+  AIbuildthis:['Máy được xây','Viết thường; engine đọc không phân biệt hoa thường nên vẫn có tác dụng.'],
+  AIBasePlanningSide:['Phe khi máy quy hoạch căn cứ','0 = Đồng Minh, 1 = Liên Xô, số khác = phe thứ ba (Yuri).'],
+  BaseNormal:['Tính là nhà nền căn cứ','Có cho xây công trình khác kề bên hay không.'],
+  Adjacent:['Khoảng cách xây kề','Được xây cách công trình này bao nhiêu ô (tính từ rìa móng, cộng 1).'],
+  IsBaseDefense:['Là công trình phòng thủ','Máy coi đây là ụ phòng thủ khi lên kế hoạch.'],
+  GuardRange:['Tầm canh','Bán kính quét mục tiêu khi quân đang canh (Guard).'],
+  CanPassiveAquire:['Tự tìm mục tiêu','Tự bắn khi địch vào tầm, không cần ra lệnh. Gốc: có.'],
+  OpportunityFire:['Bắn khi đang đi','Vừa di chuyển vừa tự bắn mục tiêu gặp trên đường. Gốc: không.'],
+  CanRetaliate:['Bắn trả khi bị đánh','Gốc: có.'],
+  HasStupidGuardMode:['Canh kiểu thụ động','Đứng canh, không truy đuổi xa.'],
+  StupidHunt:['Truy lùng kiểu đơn giản','Xông thẳng vào mục tiêu gần nhất.'],
+  MoveToShroud:['Đi vào vùng chưa mở','Được ra lệnh đi vào chỗ còn tối trên bản đồ.'],
+  PreventAttackMove:['Không nhận lệnh đánh-chạy','Dù có vũ khí cũng không nhận lệnh Attack-Move. Bản gốc YR bật cho Kỹ sư.'],
+  MovementRestrictedTo:['Chỉ đi được trên','Loại địa hình duy nhất quân này đi được (vd Water).'],
+  Category:['Phân loại','Nhóm của mục, máy dùng để chọn chiến thuật: Soldier (lính), AFV (xe chiến đấu), Transport (chở quân), AirPower / AirLift (máy bay), Support (hỗ trợ), Recon (trinh sát), Civilian (dân).'],
+  BuildCat:['Nhóm xây dựng','Combat (chiến đấu), Tech (công nghệ), Resource (kinh tế), Power (điện). Ảnh hưởng thứ tự máy xây.'],
+  LeadershipRating:['Hệ số chỉ huy','Máy dùng khi chọn quân dẫn đầu một tốp.'],
+  AntiInfantryValue:['Điểm đánh bộ binh','Máy dùng để chọn quân phù hợp với mục tiêu.'],
+  AntiArmorValue:['Điểm đánh xe',''], AntiAirValue:['Điểm đánh máy bay',''],
+
+  /* --- di chuyển --- */
+  Locomotor:['Cách di chuyển','Mã COM quyết định kiểu chuyển động: đi bộ, bánh xe/xích, lướt, tàu, bay, jumpjet, tên lửa, dịch chuyển tức thời, đào hầm.'],
+  MovementZone:['Vùng đi được','Địa hình quân vượt qua được. Engine chỉ nhận đúng 13 tên: Normal, Crusher, CrusherAll, Destroyer, Amphibious, AmphibiousCrusher, AmphibiousDestroyer, Infantry, InfantryDestroyer, Fly, Water, WaterBeach, Subterannean (game viết thiếu chữ r, phải viết đúng như vậy).'],
+  Accelerates:['Tăng tốc dần','Có lấy đà hay đạt tốc độ tối đa ngay. Gốc: có.'],
+  Weight:['Khối lượng (độ nẩy)','Dùng khi tính độ rung/nẩy lúc trúng đạn. Gốc 1.'],
+  PhysicalSize:['Kích thước vật lý','Dùng khi tính va chạm, chen chỗ.'],
+  Size:['Chỗ chiếm khi được chở','Quân chiếm bao nhiêu suất trong xe/tàu chở quân.'],
+  SizeLimit:['Cỡ lớn nhất chở được','Chỉ chở quân có Size nhỏ hơn hoặc bằng số này.'],
+  IsTilter:['Nghiêng theo địa hình','Thân xe nghiêng khi leo dốc.'],
+  TooBigToFitUnderBridge:['Quá lớn để qua gầm cầu','Không đi được dưới cầu.'],
+  AutoCrush:['Tự động cán','Tự cán bộ binh gặp trên đường.'],
+  Deform:['Làm lún đất','Vụ nổ làm biến dạng mặt đất.'], DeformThreshhold:['Ngưỡng làm lún đất',''],
+  Naval:['Là tàu','Thuộc hải quân, xây ở bến tàu.'],
+  Crashable:['Rơi khi bị hạ','Máy bay rơi xuống thay vì nổ ngay trên không.'],
+  Landable:['Đáp được','Máy bay có thể đáp xuống đất/sân bay.'],
+  AirportBound:['Phải về sân bay','Hết đạn phải quay về sân bay nạp lại.'],
+  Dock:['Nơi về nạp / sửa','Mã công trình quân này quay về (sân bay, bến tàu, nhà máy lọc quặng).'],
+  NumberOfDocks:['Số chỗ đậu','Số quân cùng lúc đậu/nạp ở công trình này.'],
+  Fighter:['Máy bay tiêm kích','Chuyên săn máy bay địch.'],
+  ConsideredAircraft:['Tính là máy bay','Phòng không coi mục này là máy bay.'],
+  PitchSpeed:['Tốc độ chúi mũi','Dùng khi vẽ máy bay nghiêng/chúi.'], PitchAngle:['Góc chúi mũi',''],
+  JumpJet:['Dùng kiểu bay Jumpjet','Bay lơ lửng ở độ cao cố định (Rocketeer, Kirov).'],
+  JumpjetSpeed:['Tốc độ bay Jumpjet',''], JumpjetHeight:['Độ cao bay Jumpjet',''],
+  JumpjetClimb:['Tốc độ lên cao Jumpjet',''], JumpjetCrash:['Tốc độ rơi khi bị hạ',''],
+  JumpjetWobbles:['Độ lắc khi bay',''], JumpjetNoWobbles:['Không lắc khi bay',''],
+  JumpjetDeviation:['Độ lệch khi bay',''], JumpJetTurnRate:['Tốc độ quay khi bay',''],
+  JumpJetAccel:['Tăng tốc khi bay',''],
+  BalloonHover:['Lơ lửng như bóng bay','Đứng yên vẫn treo trên không (Kirov).'],
+  HoverAttack:['Bay lơ lửng khi đánh','Đứng tại chỗ trên không để bắn.'],
+  WalkRate:['Nhịp bước chân','Hoạt ảnh chân chạy nhanh hay chậm.'],
+
+  /* --- vũ khí, đầu đạn, đầu nổ --- */
+  Report:['Tiếng khi bắn','Âm thanh phát ra mỗi phát đạn.'],
+  Anim:['Hoạt ảnh đầu nòng','Lóe sáng khi bắn. Đúng 8 mục = chọn theo hướng bắn.'],
+  AnimList:['Danh sách hoạt ảnh','Hoạt ảnh nổ của đầu nổ, hoặc hoạt ảnh gắn trên công trình.'],
+  Arm:['Thời gian mồi nổ','Đạn chỉ nổ sau khi bay đủ lâu, tránh nổ ngay trên nòng.'],
+  Proximity:['Nổ khi tới gần','Đạn nổ khi áp sát mục tiêu (kiểu phòng không).'],
+  Ranged:['Phải chọn mục tiêu','Cần nhắm điểm bắn thay vì tự phóng.'],
+  Inviso:['Đạn vô hình','Trúng ngay, không vẽ đường đạn.'],
+  Cluster:['Số lần nổ chùm','Đạn tách ra thành mấy vụ nổ nhỏ.'],
+  ShrapnelWeapon:['Vũ khí mảnh văng','Vũ khí phụ nổ ra sau khi đạn trúng.'], ShrapnelCount:['Số mảnh văng',''],
+  AA:['Bắn được máy bay',''], AG:['Bắn được mục tiêu trên bộ',''],
+  AN:['Bắn được tàu',''], AS:['Bắn được tàu ngầm',''],
+  AmbientDamage:['Sát thương dọc đường đạn','Gây hại cho mọi thứ nằm trên đường đạn đi qua (vd tia Tesla).'],
+  OmniFire:['Bắn mọi hướng','Không cần quay thân hay tháp pháo.'],
+  NoMovingFire:['Không bắn khi đang đi','Phải dừng lại mới bắn.'],
+  FireAngle:['Góc bắn','Hướng nòng khi khai hỏa.'],
+  Turret:['Có tháp pháo','Tháp pháo quay độc lập với thân.'],
+  Spawns:['Quân con phóng ra','Mã máy bay/tên lửa mà mục này phóng (Tàu sân bay, Dreadnought).'],
+  Spawned:['Là quân con','Chỉ sinh ra từ mục khác, không xây trực tiếp.'],
+  MissileSpawn:['Quân con là tên lửa',''],
+  ProneDamage:['Sát thương lên lính đang bò','Hệ số sát thương khi bộ binh nằm bò.'],
+  Wall:['Phá được tường','Đầu nổ phá được tường.'],
+  Wood:['Phá được vật bằng gỗ','Phá cây, cầu gỗ, hàng rào.'],
+  Conventional:['Đầu nổ thông thường','Đánh dấu đây là sát thương vật lý thường.'],
+  Sparky:['Gây cháy','Vụ nổ để lại lửa.'],
+  Rocker:['Làm xe nẩy','Vụ nổ làm xe gần đó rung lên.'],
+  Bright:['Nổ sáng','Vụ nổ chiếu sáng vùng xung quanh.'],
+  Tiberium:['Ảnh hưởng quặng','Đầu nổ tác động lên quặng / đá quý trên mặt đất.'],
+  InfDeath:['Kiểu chết của bộ binh','Số chọn hoạt ảnh chết. 9 = biến thành Brute (đột biến).'],
+  IsLaser:['Vẽ tia laser',''], IsElectricBolt:['Vẽ tia điện (Tesla)',''], IsRadBeam:['Vẽ tia phóng xạ',''],
+  LaserDuration:['Tia hiện bao lâu',''], LaserOuterSpread:['Độ dày viền tia',''],
+  TargetLaser:['Vẽ tia chỉ mục tiêu',''],
+  IsHouseColor:['Tô theo màu phe','Hoạt ảnh / tia đổi màu theo người chơi.'],
+  MinimumRange:['Tầm tối thiểu','Gần hơn khoảng này thì không bắn được (pháo tầm xa).'],
+
+  /* --- âm thanh --- */
+  VoiceSelect:['Tiếng khi chọn',''], VoiceMove:['Tiếng khi ra lệnh đi',''],
+  VoiceAttack:['Tiếng khi ra lệnh đánh',''], VoiceDie:['Tiếng khi chết',''],
+  VoiceFeedback:['Tiếng khi còn ít máu','Câu thoại khi máu xuống dưới một nửa.'],
+  VoiceSpecialAttack:['Tiếng khi dùng đòn đặc biệt',''], VoiceCrashing:['Tiếng khi đang rơi',''],
+  DieSound:['Tiếng nổ khi chết',''], MoveSound:['Tiếng động cơ khi đi',''],
+  CrushSound:['Tiếng khi cán',''], CrashingSound:['Tiếng khi rơi',''], SinkingSound:['Tiếng khi chìm',''],
+  AmbientSound:['Tiếng nền',''], WorkingSound:['Tiếng khi đang chạy',''], NotWorkingSound:['Tiếng khi ngừng chạy',''],
+  DeploySound:['Tiếng khi triển khai',''], UndeploySound:['Tiếng khi thu lại',''],
+  CreateUnitSound:['Tiếng khi ra quân',''], EnterTransportSound:['Tiếng khi lên xe',''],
+  LeaveTransportSound:['Tiếng khi xuống xe',''], EnterWaterSound:['Tiếng khi xuống nước',''],
+  LeaveWaterSound:['Tiếng khi lên bờ',''], ImpactLandSound:['Tiếng đạn trúng đất',''],
+  ChronoInSound:['Tiếng khi dịch chuyển đi',''], ChronoOutSound:['Tiếng khi hiện ra',''],
+  AuxSound1:['Tiếng phụ 1',''], AuxSound2:['Tiếng phụ 2',''],
+
+  /* --- hình ảnh, hiển thị --- */
+  Explosion:['Hiệu ứng nổ khi chết','Danh sách hoạt ảnh nổ khi mục bị phá.'],
+  AssaultAnim:['Hoạt ảnh xung phong','Hiệu ứng khi lính xông vào nhà có địch bên trong.'],
+  DebrisAnim:['Hoạt ảnh mảnh vỡ',''], DebrisAnims:['Danh sách hoạt ảnh mảnh vỡ',''],
+  DebrisTypes:['Loại mảnh vỡ 3D','Mảnh voxel văng ra khi bị phá.'], DebrisMaximums:['Số mảnh tối đa từng loại',''],
+  DamageSmokeOffset:['Vị trí khói hư hại','Toạ độ cột khói trên công trình bị thương.'],
+  Shadow:['Có bóng',''], NoShadow:['Không vẽ bóng',''],
+  Pip:['Màu chấm khi được chở','white, yellow, red hoặc blue.'],
+  PipScale:['Thanh chấm trên quân','Passengers (chỗ chở), Ammo (đạn), Tiberium (quặng), MindControl (nô lệ).'],
+  Insignificant:['Mất không bị báo','EVA không thông báo và không tính vào bảng điểm.'],
+  Nominal:['Hiện tên riêng','Hiện tên của chính mục thay vì tên chung.'],
+  RadarInvisible:['Không hiện trên radar',''],
+  HasRadialIndicator:['Hiện vòng tầm phủ','Vẽ vòng tròn tầm tác dụng khi được chọn.'],
+  Bib:['Có nền bê tông quanh nhà',''],
+  ZFudgeColumn:['Chỉnh thứ tự vẽ (cột)','Chỉ ảnh hưởng hình, không ảnh hưởng lối chơi.'],
+  ZFudgeTunnel:['Chỉnh thứ tự vẽ (đường ống)','Chỉ ảnh hưởng hình.'],
+  ZFudgeBridge:['Chỉnh thứ tự vẽ (cầu)','Chỉ ảnh hưởng hình.'],
+  Selectable:['Chọn được bằng chuột',''],
+  IsSelectableCombatant:['Tính là quân chiến đấu','Có được gom khi kéo chọn hay chọn toàn quân.'],
+  UnloadingClass:['Hình khi đang trút quặng',''],
+  ExitCoord:['Vị trí quân ra khỏi nhà','Toạ độ quân mới xuất hiện.'],
+
+  /* --- công trình, kinh tế --- */
+  Powered:['Cần điện mới chạy',''], TogglePower:['Tắt / bật điện được',''],
+  Overpowerable:['Nạp điện tăng sức','Cho Tesla Trooper nạp để mạnh hơn.'],
+  Unsellable:['Không bán được',''], Repairable:['Sửa được',''], ClickRepairable:['Bấm để sửa',''],
+  Factory:['Nhà sản xuất','Loại mục mà công trình này sản xuất ra.'],
+  Storage:['Kho chứa','Lượng quặng chứa được.'],
+  Harvester:['Là xe thu quặng',''],
+  FreeUnit:['Quân tặng kèm','Xây xong công trình được tặng ngay quân này.'],
+  DeploysInto:['Triển khai thành công trình','Xe MCV dựng thành công trình nào.'],
+  DeployTime:['Thời gian triển khai',''],
+  DeployFire:['Phải triển khai mới bắn','Lính phải nằm / triển khai (phím D) mới dùng được vũ khí.'],
+  Radar:['Mở radar','Cho dùng bản đồ nhỏ.'], SpySat:['Mở toàn bản đồ',''],
+  GapRadiusInCells:['Bán kính gây nhiễu (ô)','Vùng bản đồ bị che của Gap Generator.'],
+  CrateGoodie:['Có thể rơi từ hộp quà','Quân này có thể hiện ra khi mở hộp quà trên bản đồ.'],
+  Civilian:['Thuộc về dân',''],
+
+  /* --- biệt kích, đặc tính --- */
+  Occupier:['Vào được nhà dân','Lính chiếm nhà dân để bắn ra ngoài.'],
+  Assaulter:['Xung phong vào nhà có địch','Lính xông vào nhà bị địch chiếm và diệt người bên trong. Bản gốc không bật cho lính nào.'],
+  Agent:['Là điệp viên','Hóa trang và chui vào công trình địch (Spy).'],
+  CanDisguise:['Hóa trang được',''], PermaDisguise:['Luôn hóa trang',''], DetectDisguise:['Phát hiện hóa trang',''],
+  Infiltrate:['Chui vào công trình địch',''],
+  Thief:['Cướp được',''], VehicleThief:['Cướp xe địch',''],
+  Spyable:['Bị điệp viên phá hoại','Công trình có hiệu ứng riêng khi bị Spy chui vào.'],
+  Parasiteable:['Bị ký sinh','Bị Terror Drone chui vào.'],
+  Teleporter:['Dịch chuyển tức thời','Chrono Legionnaire, Chrono Miner.'],
+  Cyborg:['Là người máy','Cờ còn lại từ Tiberian Sun.'],
+  Cloakingspeed:['Tốc độ tàng hình lại','Sau khi bắn, bao lâu thì ẩn lại.'],
+  ImmuneToVeins:['Miễn nhiễm dây quặng','Không bị dây Tiberium hút máu.'],
+  IgnoresFirestorm:['Bỏ qua Firestorm','Cờ còn lại từ Tiberian Sun.'],
+  RequiresStolenAlliedTech:['Cần công nghệ Đồng Minh đánh cắp','Phải cho Spy chui vào Battle Lab của Đồng Minh mới xây được.'],
+  RequiresStolenSovietTech:['Cần công nghệ Liên Xô đánh cắp','Phải cho Spy chui vào Battle Lab của Liên Xô mới xây được.'],
+  AllowedToStartInMultiplayer:['Được phát lúc đầu trận','Có thể là quân khởi đầu trong Skirmish / LAN.'],
+  IFVMode:['Chế độ IFV','Số tháp pháo IFV khi lính này ngồi trong.'],
+  RevealOnFire:['Lộ vị trí khi bắn',''],
+  SensorsSight:['Tầm phát hiện tàng hình',''],
+  NavalTargeting:['Cách nhắm mục tiêu trên biển',''],
+  SubjectToCliffs:['Bị vách đá cản',''], SubjectToElevation:['Bị độ cao cản',''], SubjectToWalls:['Bị tường cản',''],
+  EliteAbilities:['Khả năng khi Tinh nhuệ','Danh sách khả năng cộng thêm. Engine nhận 18 tên: FASTER, STRONGER, FIREPOWER, SCATTER, ROF, SIGHT, CLOAK, TIBERIUM_PROOF, VEIN_PROOF, SELF_HEAL, EXPLODES, RADAR_INVISIBLE, SENSORS, FEARLESS, C4, TIBERIUM_HEAL, GUARD_AREA, CRUSHER. Tên viết sai bị bỏ qua.'],
+  VeteranAbilities:['Khả năng khi Lão luyện','Cùng danh sách 18 tên như EliteAbilities.'],
+  VeteranAbillities:['(Viết sai) Khả năng khi lên cấp','Thừa một chữ L. Engine chỉ đọc VeteranAbilities nên dòng này không có tác dụng.'],
 };
 const LISTKIND = {InfantryTypes:'Bộ binh', VehicleTypes:'Xe & tàu', AircraftTypes:'Máy bay', BuildingTypes:'Công trình'};
 const LISTBADGE = {InfantryTypes:'Lính', VehicleTypes:'Xe', AircraftTypes:'Máy bay', BuildingTypes:'Nhà'};
+
+/* ---------------- giá trị engine nhận ----------------
+   Bảng mã locomotor, tên vùng di chuyển và 18 tên khả năng lên cấp được đối
+   chiếu với tài liệu kỹ thuật của VERA20K (src/rules/locomotor_type.rs,
+   src/rules/object_type.rs — github.com/YuriPlanet/vera20k, GPLv3). */
+const LOCOMOTOR = {
+  '4A582741-9839-11D1-B709-00A024DDAFD1':'Bánh xe / bánh xích (Drive)',
+  '4A582742-9839-11D1-B709-00A024DDAFD1':'Đệm hơi (Hover)',
+  '4A582744-9839-11D1-B709-00A024DDAFD1':'Đi bộ (Walk)',
+  '4A582746-9839-11D1-B709-00A024DDAFD1':'Máy bay cánh bằng (Fly)',
+  '4A582747-9839-11D1-B709-00A024DDAFD1':'Dịch chuyển tức thời (Teleport)',
+  '2BEA74E1-7CCA-11D3-BE14-00104B62A16C':'Tàu thuyền (Ship)',
+  '92612C46-F71F-11D1-AC9F-006008055BB5':'Bay lơ lửng (Jumpjet)',
+  'B7B49766-E576-11D3-9BD9-00104B972FE8':'Tên lửa (Rocket)',
+  '4A582743-9839-11D1-B709-00A024DDAFD1':'Đào hầm (Tunnel) · bản gốc không quân nào dùng',
+};
+const LOCO_DEAD = {
+  '55D141B8-DB94-11D1-AC98-006008055BB5':'Mech của Tiberian Sun — engine Yuri’s Revenge không cài locomotor này, quân sẽ chạy như xe thường',
+  '4A582745-9839-11D1-B709-00A024DDAFD1':'DropPod của Tiberian Sun — engine Yuri’s Revenge không cài locomotor này, quân sẽ chạy như xe thường',
+};
+const locoKey = v => String(v || '').trim().replace(/^\{|\}$/g, '').toUpperCase();
+const MZ = {NORMAL:'Đường bộ', CRUSHER:'Cán được vật cản', CRUSHERALL:'Cán mọi vật cản', DESTROYER:'Phá được vật cản',
+  AMPHIBIOUS:'Lội nước', AMPHIBIOUSCRUSHER:'Lội nước và cán', AMPHIBIOUSDESTROYER:'Lội nước và phá',
+  INFANTRY:'Bộ binh', INFANTRYDESTROYER:'Bộ binh, phá được vật cản', FLY:'Bay',
+  WATER:'Chỉ trên nước', WATERBEACH:'Nước và bãi biển', SUBTERANNEAN:'Đào hầm'};
+const ABILITY = new Set(['FASTER','STRONGER','FIREPOWER','SCATTER','ROF','SIGHT','CLOAK','TIBERIUM_PROOF','VEIN_PROOF',
+  'SELF_HEAL','EXPLODES','RADAR_INVISIBLE','SENSORS','FEARLESS','C4','TIBERIUM_HEAL','GUARD_AREA','CRUSHER']);
+const ENUMVAL = {
+  CATEGORY:{SOLDIER:'Lính', AFV:'Xe chiến đấu', TRANSPORT:'Chở quân', AIRPOWER:'Máy bay chiến đấu', AIRLIFT:'Máy bay vận tải',
+    SUPPORT:'Hỗ trợ', RECON:'Trinh sát', CIVILIAN:'Dân'},
+  BUILDCAT:{COMBAT:'Chiến đấu', TECH:'Công nghệ', RESOURCE:'Kinh tế', POWER:'Điện', DONTCARE:'Không phân loại'},
+  PIPSCALE:{PASSENGERS:'Chỗ chở quân', AMMO:'Đạn', TIBERIUM:'Quặng', MINDCONTROL:'Nô lệ / điều khiển', POWER:'Điện', CHARGE:'Nạp'},
+  INFDEATH:{'9':'biến thành Brute (đột biến)'},
+};
+function fmtVal(key, v){
+  if (v === null || v === undefined || v === '') return v;
+  const K = String(key).toUpperCase(), s = String(v).trim();
+  if (K === 'LOCOMOTOR'){
+    const k = locoKey(s);
+    return LOCOMOTOR[k] ? `${s} — ${LOCOMOTOR[k]}` : LOCO_DEAD[k] ? `${s} — ${LOCO_DEAD[k]}` : `${s} — engine không nhận mã này`;
+  }
+  if (K === 'MOVEMENTZONE'){ const n = MZ[s.toUpperCase()]; return n ? `${s} — ${n}` : `${s} — engine không nhận tên này`; }
+  const m = ENUMVAL[K];
+  if (m){ const n = m[s.toUpperCase()] || m[s]; if (n) return `${s} — ${n}`; }
+  return v;
+}
+
+/* ---------------- kiểm tra luật ----------------
+   Tìm những dòng engine sẽ bỏ qua hoặc trỏ tới mục không tồn tại. */
+function lint(){
+  const ini = cur().ini, out = [];
+  const add = (sev, sec, key, msg, go) => out.push({sev, sec, key, msg, go: go || ('all:' + sec)});
+  const has = s => !!s && ini.has(s);
+  const gp = new Set([...GENERIC_PREREQ, 'NAVALYARD']);
+  ini.keys('GenericPrerequisites').forEach(([k]) => gp.add(k.toUpperCase()));
+  const countries = new Set(ini.list('Countries').map(c => c.toUpperCase()));
+  const names = (D[game] && D[game].names) || {};
+  ['InfantryTypes','VehicleTypes','AircraftTypes','BuildingTypes','WeaponTypes','Warheads','Projectiles','SuperWeaponTypes']
+    .forEach(l => ini.keys(l).forEach(([k, v]) => {
+      if (v && !ini.has(v)) add('err', l, k, `Danh sách trỏ tới [${v}] nhưng file luật không có mục đó, nên mục này không tồn tại trong game.`);
+    }));
+  technoIds().forEach(id => {
+    const g = k => ini.get(id, k);
+    const split = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+    WEAPON_KEYS.forEach(k => { const w = g(k); if (w && !/^none$/i.test(w) && !has(w)) add('err', id, k, `Vũ khí [${w}] không có trong file luật.`, 'unit:' + id); });
+    ['DeploysInto','UndeploysInto','Spawns','Dock','UnloadingClass','FreeUnit'].forEach(k =>
+      split(g(k)).forEach(x => { if (!has(x)) add('err', id, k, `Trỏ tới [${x}] nhưng file luật không có mục đó.`, 'unit:' + id); }));
+    const loco = g('Locomotor');
+    if (loco){
+      const k = locoKey(loco);
+      if (LOCO_DEAD[k]) add('warn', id, 'Locomotor', LOCO_DEAD[k] + '.', 'unit:' + id);
+      else if (!LOCOMOTOR[k]) add('err', id, 'Locomotor', `Mã ${loco} không phải locomotor nào engine cài; quân sẽ dùng cách di chuyển mặc định.`, 'unit:' + id);
+    }
+    const mz = g('MovementZone');
+    if (mz && !MZ[mz.trim().toUpperCase()]) add('err', id, 'MovementZone', `Engine không nhận tên "${mz}" (đào hầm phải viết Subterannean). Quân sẽ không có vùng đi hợp lệ.`, 'unit:' + id);
+    ['VeteranAbilities','EliteAbilities'].forEach(k => split(g(k)).forEach(tk => {
+      if (!ABILITY.has(tk.toUpperCase())) add('warn', id, k, `Khả năng "${tk}" không nằm trong 18 tên engine nhận nên bị bỏ qua.`, 'unit:' + id);
+    }));
+    if (g('VeteranAbillities') !== undefined) add('warn', id, 'VeteranAbillities', 'Viết sai (thừa một chữ L). Engine chỉ đọc VeteranAbilities nên dòng này không có tác dụng.', 'unit:' + id);
+    split(g('Prerequisite')).forEach(x => {
+      const X = x.replace(/^[-~]/, '').toUpperCase();
+      if (!gp.has(X) && !has(X)) add('warn', id, 'Prerequisite', `Cần có [${x}] nhưng không có mục đó và cũng không phải nhóm chung, nên có thể không xây được.`, 'unit:' + id);
+    });
+    split(g('Owner')).forEach(x => { if (!countries.has(x.toUpperCase())) add('warn', id, 'Owner', `Quốc gia "${x}" không có trong [Countries].`, 'unit:' + id); });
+    const ui = g('UIName');
+    if (ui && !names[ui.toUpperCase()]) add('warn', id, 'UIName', `File ngôn ngữ (.csf) không có chữ "${ui}" nên tên hiện trong game sẽ trống hoặc là mã.`, 'unit:' + id);
+    if (buildable(id) && !cameoOf(id)) add('info', id, 'Cameo', 'Xây được nhưng không tìm thấy ảnh nút xây.', 'unit:' + id);
+  });
+  weaponIds().forEach(w => ['Warhead','Projectile'].forEach(k => {
+    const v = ini.get(w, k);
+    if (v && !has(v)) add('err', w, k, `Trỏ tới [${v}] nhưng file luật không có mục đó.`, (k === 'Warhead' ? 'wh:' : 'all:') + v);
+  }));
+  return out;
+}
+const SEVDOC = {err:['Lỗi','Engine bỏ qua hoặc mục không hoạt động'], warn:['Cảnh báo','Có thể không như ý muốn'], info:['Ghi chú','Chỉ để biết']};
+function lintHTML(rs){
+  if (!rs.length) return '<p>Không tìm thấy vấn đề nào.</p>';
+  const out = [];
+  for (const sev of ['err','warn','info']){
+    const list = rs.filter(r => r.sev === sev);
+    if (!list.length) continue;
+    const groups = new Map();
+    list.forEach(r => { const k = r.sec.toUpperCase(); if (!groups.has(k)) groups.set(k, {sec:r.sec, rows:[]}); groups.get(k).rows.push(r); });
+    out.push(`<h3 style="margin:14px 0 6px">${SEVDOC[sev][0]} · ${list.length} dòng <span class="h" style="color:var(--muted);font-weight:400">— ${SEVDOC[sev][1]}</span></h3>`);
+    let shown = 0;
+    for (const g of groups.values()){
+      if (shown > 200) break;
+      const ds = describeSec(g.sec);
+      const pic = ds.img ? `<img src="${ds.img}" alt="">` : `<div class="badge">${esc(ds.badge || 'Mục')}</div>`;
+      out.push(`<div class="cg"><div class="cg-h">${pic}<div><b>${esc(ds.name)}</b><code>[${esc(g.sec)}]</code><div class="kind">${esc(ds.kind)}</div></div><a data-go="${esc(g.rows[0].go)}">Xem</a></div>
+        ${g.rows.map(r => { shown++; const [lb] = keyDoc(r.key);
+          return `<div class="cg-r"><div class="l"><b>${esc(lb)}</b><code>${esc(r.key)}</code><div class="h">${esc(r.msg)}</div></div><div class="ov"></div><div></div></div>`; }).join('')}</div>`);
+    }
+  }
+  return out.join('');
+}
 const SECDOC = {
   GENERAL:['Luật chung','Quy tắc áp dụng cho cả trận'], AUDIOVISUAL:['Hiển thị & hiệu ứng','Cài đặt hình ảnh, hiệu ứng của game'],
   COMBATDAMAGE:['Sát thương chung','Quy tắc sát thương cho cả trận'], CRATERULES:['Hộp quà','Hộp quà rơi trên bản đồ'],
   JUMPJETCONTROLS:['Lính bay (Jumpjet)','Quy tắc di chuyển của lính bay'], POWERUPS:['Hộp quà – phần thưởng',''],
 };
 function keyDoc(key){
+  if (/^\d+$/.test(String(key).trim())) return ['Dòng số ' + key, 'Một mục trong danh sách (thêm, đổi hoặc bỏ mục).'];
   const K = key.toUpperCase();
   const f = Object.entries(F).find(([k]) => k.toUpperCase() === K); if (f) return [f[1][0], f[1][1]];
   const g = GENERAL_FIELDS.find(x => x[1].toUpperCase() === K); if (g) return [g[2], g[3]];
@@ -1038,7 +1332,7 @@ function changesHTML(d, mode){
     out.push(`<div class="cg"><div class="cg-h">${pic}<div><b>${esc(ds.name)}</b><code>[${esc(g.sec)}]</code><div class="kind">${esc(ds.kind)}</div></div><a data-go="${esc(ds.go)}">Xem</a></div>
       ${g.rows.map(x => { n++; const [lb, hint] = keyDoc(x.key);
         return `<div class="cg-r"><div class="l"><b>${esc(lb)}</b><code>${esc(x.key)}</code>${hint ? `<div class="h">${esc(hint)}</div>` : ''}</div>
-          <div class="ov"><s>${esc(x.old ?? '(không có)')}</s> → <b>${esc(x.nv ?? '(đã xóa)')}</b></div>
+          <div class="ov"><s>${esc(x.old == null ? '(không có)' : fmtVal(x.key, x.old))}</s> → <b>${esc(x.nv == null ? '(đã xóa)' : fmtVal(x.key, x.nv))}</b></div>
           <div>${mode === 'opened' ? `<button class="btn" data-rv="${esc(x.sec)}|${esc(x.key)}">Hoàn lại</button>` : ''}</div></div>`; }).join('')}</div>`);
   }
   const cnt = {}; for (const g of groups.values()){ const k = describeSec(g.sec).group; cnt[k] = (cnt[k] || 0) + g.rows.length; }
@@ -1059,6 +1353,19 @@ $('#b-changes').onclick = () => {
     $$('[data-go]', dlg).forEach(a => a.addEventListener('click', () => dlg.close()));
   };
   draw('opened'); dlg.showModal();
+};
+
+$('#b-lint').onclick = () => {
+  if (!cur()){ toast('Hãy mở bộ luật trước', true); return; }
+  const dlg = $('#dlg-lint');
+  const rs = lint();
+  const n = c => rs.filter(r => r.sev === c).length;
+  dlg.innerHTML = `<div class="dh"><h2>Kiểm tra luật</h2><p>${rs.length ? `${n('err')} lỗi · ${n('warn')} cảnh báo · ${n('info')} ghi chú` : 'Không tìm thấy vấn đề nào'} · xét theo những gì engine thực sự đọc</p></div>
+    <div class="db">${lintHTML(rs)}</div>
+    <div class="df"><button class="btn primary" id="lt-close">Đóng</button></div>`;
+  $('#lt-close', dlg).onclick = () => dlg.close();
+  $$('[data-go]', dlg).forEach(a => a.addEventListener('click', () => dlg.close()));
+  dlg.showModal();
 };
 
 /* ---------------- mod nhanh ---------------- */
