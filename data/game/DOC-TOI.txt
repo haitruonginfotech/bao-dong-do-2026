@@ -1,0 +1,20 @@
+THƯ MỤC DỮ LIỆU GỐC CỦA GAME
+============================
+
+Thư mục này chứa file gốc của Red Alert 2: Yuri's Revenge (bản quyền
+Electronic Arts). Các file này KHÔNG có trong git — bạn phải tự chép từ bản
+game của mình.
+
+Bắt buộc:  ra2.mix, ra2md.mix, language.mix, langmd.mix
+Nên có:    các file *.mix còn lại (multimd.mix, mapsmd03.mix, expandmd01.mix,
+           ecache*.mix, theme.mix / thememd.mix cho nhạc...), ra2.csf,
+           ra2md.csf và bản đồ *.mpr / *.yrm / *.map
+
+Cách nhanh nhất:
+    BaoDongDo2026.exe --nhap-du-lieu "D:\duong\dan\toi\game-goc"
+
+Hoặc cứ chạy BaoDongDo2026.exe — nếu thiếu file, trình khởi chạy sẽ tự tìm
+game gốc ở các thư mục bên cạnh và hỏi bạn có muốn chép vào đây không.
+
+Kiểm tra lại:
+    BaoDongDo2026.exe --kiem-tra

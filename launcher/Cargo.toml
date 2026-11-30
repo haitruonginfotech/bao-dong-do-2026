@@ -1,0 +1,15 @@
+[package]
+name = "bao-dong-do-2026"
+description = "Trình khởi chạy portable cho Báo Động Đỏ 2026 (dựa trên engine VERA20K)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "BaoDongDo2026"
+path = "src/main.rs"
+
+# Không dùng crate ngoài: launcher chỉ cần std + vài hàm Win32 (MessageBoxW).
+[dependencies]

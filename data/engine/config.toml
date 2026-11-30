@@ -1,0 +1,21 @@
+# Báo Động Đỏ 2026 — cấu hình engine VERA20K.
+# Mọi đường dẫn tương đối được tính từ thư mục chứa file này (data\engine),
+# vì vậy có thể chép cả thư mục game sang USB / máy khác mà vẫn chạy.
+
+[paths]
+# File gốc của Red Alert 2: Yuri's Revenge (ra2.mix, ra2md.mix, language.mix, langmd.mix ...)
+ra2_dir = "../game"
+# Nơi lưu VERA.INI, Mods, Maps, nhạc riêng... (phải nằm NGOÀI thư mục game)
+settings_dir = "../user"
+
+[ini]
+profile = "yr"
+
+[graphics]
+extra_animations = true
+translucent_fog = false
+high_terrain_building_lift = false
+
+[gameplay]
+input_delay_ticks = 15
+pause_on_focus_loss = false

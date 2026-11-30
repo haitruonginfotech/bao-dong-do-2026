@@ -1,52 +1,44 @@
-user.config
-engine
+# ===== Báo Động Đỏ 2026 =====
 
-# Visual Studio
-Release
-bin
-obj
-*.ncb
-*.vcproj*
-*.suo
-*.user
-*.sln.cache
-*.manifest
-*.CodeAnalysisLog.xml
-*.lastcodeanalysissucceeded
-_ReSharper.*/
-/.vs
+# Build Rust
+/target/
 
-# Visual Studio Code
-/.vscode/settings.json
+# Mã nguồn engine VERA20K được scripts/build.* lấy về (xem engine/ENGINE.toml)
+/engine/vera20k/
 
-# backup files by various editors
+# File chạy đã build — tạo lại bằng scripts/build.ps1
+/BaoDongDo2026.exe
+/data/engine/*.exe
+/data/engine/*.pdb
+/data/engine/*.dll
+
+# File GỐC của game (bản quyền Electronic Arts) — KHÔNG BAO GIỜ đưa lên git
+/data/game/*
+!/data/game/DOC-TOI.txt
+*.mix
+*.MIX
+*.csf
+*.CSF
+*.mpr
+*.yrm
+*.YRM
+*.mmx
+*.bag
+*.idx
+*.sav
+*.SAV
+
+# Dữ liệu người chơi: VERA.INI, save, replay, log, Mods, Maps...
+/data/user/
+
+# Gói phát hành tạm
+/dist/
+
+# Editor / hệ điều hành
+.vscode/
+.idea/
+*.swp
 *~
-*.orig
-\#*
-.*.sw?
-
-# Monodevelop
-*.pidb
-*.userprefs
-
-# Mac OS X
 .DS_Store
-
-# SublimeText
-*.sublime-project
-*.sublime-workspace
-
-# NUnit
-/TestResult.xml
-/lib/
-
-# Support directory
-/Support
-
-# IntelliJ files
-.idea
-
-# RA Reborn: file game EA và dữ liệu chạy, không đưa lên git
-/Ra2026
-/Support
-/_pkg
+Thumbs.db
+desktop.ini
