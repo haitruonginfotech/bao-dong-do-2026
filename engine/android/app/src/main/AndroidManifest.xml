@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The lobby is HTTPS and LAN discovery is UDP broadcast;
+         ACCESS_NETWORK_STATE lets HaitruongActivity.bindLanNetwork find the Wi-Fi network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- OPPO/OnePlus Pencil double-click (side-key) broadcast. -->
+    <uses-permission android:name="com.oplus.ipemanager.permission.receiver.DOUBLE_CLICK" />
+
+    <!-- Vulkan is the shipping renderer baseline, so a device without it cannot
+         run the game. GLES-only devices are not supported yet (P4 decision). -->
+    <uses-feature
+        android:name="android.hardware.vulkan.level"
+        android:version="0"
+        android:required="true" />
+    <uses-feature
+        android:glEsVersion="0x00030000"
+        android:required="false" />
+
+    <application
+        android:label="HAI TRUONG IT"
+        android:icon="@mipmap/ic_launcher_retail"
+        android:roundIcon="@mipmap/ic_launcher_retail"
+        android:hasCode="true"
+        android:largeHeap="true"
+        android:extractNativeLibs="false"
+        android:allowBackup="false"
+        android:theme="@style/Theme.HaiTruongIT">
+
+        <!-- The ZIP export builds a cache file and hands it to the system share
+             panel; FileProvider is the only way another app can read it. -->
+        <provider
+            android:name="org.haitruongit.ModZipFileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- GameActivity calls android_main in libhaitruongit_android.so through
+             `initializeNativeCode`: HaitruongActivity's companion loads that library
+             before onCreate (android/src/lib.rs). configChanges lists
+             everything winit handles, so a rotation or split-screen resize
+             reaches Rust as a resize instead of destroying the activity. -->
+        <activity
+            android:name="org.haitruongit.HaitruongActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|locale|layoutDirection">
+        </activity>
+
+        <!-- Two launcher entries, one enabled at a time. A launcher icon is a
+             resource compiled into the package, so the HAITRUONG Icon box cannot
+             change it directly: `HaitruongActivity.applyAppIcon` enables the chosen
+             alias and disables the other through PackageManager. The activity
+             itself carries no LAUNCHER filter, or the app would show twice. -->
+        <activity-alias
+            android:name="org.haitruongit.LauncherRetail"
+            android:targetActivity="org.haitruongit.HaitruongActivity"
+            android:exported="true"
+            android:enabled="true"
+            android:icon="@mipmap/ic_launcher_retail"
+            android:roundIcon="@mipmap/ic_launcher_retail"
+            android:theme="@style/Theme.HaiTruongIT.RetailSplash"
+            android:label="HAI TRUONG IT">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="org.haitruongit.LauncherHaitruong"
+            android:targetActivity="org.haitruongit.HaitruongActivity"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_haitruong"
+            android:roundIcon="@mipmap/ic_launcher_haitruong"
+            android:theme="@style/Theme.HaiTruongIT.HaitruongSplash"
+            android:label="HAI TRUONG IT">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+
+</manifest>

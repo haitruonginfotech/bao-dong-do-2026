@@ -1,13 +1,13 @@
 //! Báo Động Đỏ 2026 — trình khởi chạy portable.
 //!
-//! File `BaoDongDo2026.exe` nằm ở thư mục gốc, cạnh thư mục `data\`:
+//! File `Game.exe` nằm ở thư mục gốc, cạnh thư mục `data\`:
 //!
 //! ```text
-//! BaoDongDo2026.exe        <- trình khởi chạy này
-//! data\engine\vera20k.exe  <- engine VERA20K (Rust)
+//! Game.exe        <- trình khởi chạy này
+//! data\engine\haitruongit.exe <- engine Hai Truong IT (Rust)
 //! data\engine\config.toml  <- cấu hình, đường dẫn TƯƠNG ĐỐI nên chép đi đâu cũng chạy
 //! data\game\               <- file gốc của Red Alert 2 / Yuri's Revenge (*.mix, *.csf, bản đồ)
-//! data\user\               <- VERA.INI, save, replay, log, Mods, Maps (được tạo khi chạy)
+//! data\user\               <- HAITRUONG.INI, save, replay, log, Mods, Maps (tạo khi chạy)
 //! ```
 //!
 //! Vì mọi đường dẫn đều tính từ vị trí của chính file .exe, có thể chép cả
@@ -26,20 +26,20 @@ use std::process::Command;
 pub const APP_NAME: &str = "Báo Động Đỏ 2026";
 
 #[cfg(windows)]
-const ENGINE_EXE: &str = "vera20k.exe";
+const ENGINE_EXE: &str = "haitruongit.exe";
 #[cfg(not(windows))]
-const ENGINE_EXE: &str = "vera20k";
+const ENGINE_EXE: &str = "haitruongit";
 
-/// config.toml mặc định. Đường dẫn tương đối được VERA20K tính từ thư mục
+/// config.toml mặc định. Đường dẫn tương đối được engine tính từ thư mục
 /// chứa chính file config.toml (data\engine), nên không phụ thuộc ổ đĩa.
-const DEFAULT_CONFIG: &str = r#"# Báo Động Đỏ 2026 — cấu hình engine VERA20K.
+const DEFAULT_CONFIG: &str = r#"# Báo Động Đỏ 2026 — cấu hình engine Hai Truong IT.
 # Mọi đường dẫn tương đối được tính từ thư mục chứa file này (data\engine),
 # vì vậy có thể chép cả thư mục game sang USB / máy khác mà vẫn chạy.
 
 [paths]
 # File gốc của Red Alert 2: Yuri's Revenge (ra2.mix, ra2md.mix, language.mix, langmd.mix ...)
 ra2_dir = "../game"
-# Nơi lưu VERA.INI, Mods, Maps, nhạc riêng... (phải nằm NGOÀI thư mục game)
+# Nơi lưu HAITRUONG.INI, Mods, Maps, nhạc riêng... (phải nằm NGOÀI thư mục game)
 settings_dir = "../user"
 
 [ini]
@@ -66,11 +66,11 @@ pub struct Layout {
 impl Layout {
     fn discover() -> Result<Self, String> {
         let exe = std::env::current_exe()
-            .map_err(|e| format!("Không xác định được vị trí BaoDongDo2026.exe: {e}"))?;
+            .map_err(|e| format!("Không xác định được vị trí Game.exe: {e}"))?;
         let root = exe
             .parent()
             .map(Path::to_path_buf)
-            .ok_or_else(|| "BaoDongDo2026.exe không nằm trong thư mục nào.".to_string())?;
+            .ok_or_else(|| "Game.exe không nằm trong thư mục nào.".to_string())?;
         let data = root.join("data");
         Ok(Self {
             engine_dir: data.join("engine"),
@@ -120,22 +120,22 @@ fn run() -> Result<(), String> {
 
 const HELP: &str = "Báo Động Đỏ 2026 — trình khởi chạy
 
-BaoDongDo2026.exe
+Game.exe
     Vào game.
-BaoDongDo2026.exe --nhap-du-lieu \"D:\\duong\\dan\\game-goc\"
+Game.exe --nhap-du-lieu \"D:\\duong\\dan\\game-goc\"
     Chép file gốc RA2/Yuri's Revenge (*.mix, *.csf, bản đồ) vào data\\game.
-BaoDongDo2026.exe --kiem-tra
+Game.exe --kiem-tra
     Kiểm tra data\\game bằng chính engine, báo file còn thiếu.
-BaoDongDo2026.exe -ra2
+Game.exe -ra2
     Chơi chế độ Red Alert 2 gốc (không có Yuri). Các tham số khác được
-    chuyển thẳng cho engine VERA20K.";
+    chuyển thẳng cho engine Hai Truong IT (haitruongit.exe).";
 
 /// Đảm bảo engine, cấu hình và dữ liệu game đã sẵn sàng trước khi chạy.
 fn prepare(layout: &Layout) -> Result<(), String> {
     if !layout.engine_exe().is_file() {
         return Err(format!(
             "Không thấy engine: {}\n\nHãy build engine bằng scripts\\build.ps1 \
-             (xem docs\\HUONG-DAN.md) hoặc chép vera20k.exe vào data\\engine.",
+             (xem docs\\HUONG-DAN.md) hoặc chép haitruongit.exe vào data\\engine.",
             layout.engine_exe().display()
         ));
     }
@@ -173,7 +173,7 @@ fn prepare(layout: &Layout) -> Result<(), String> {
     Err(format!(
         "Thư mục data\\game còn thiếu file gốc của Red Alert 2: Yuri's Revenge:\n  {}\n\n\
          Cách sửa: chép các file *.mix, *.csf từ thư mục game gốc vào\n{}\n\
-         hoặc chạy:\n  BaoDongDo2026.exe --nhap-du-lieu \"<thư mục game gốc>\"",
+         hoặc chạy:\n  Game.exe --nhap-du-lieu \"<thư mục game gốc>\"",
         missing.join(", "),
         layout.game_dir.display()
     ))
@@ -190,7 +190,7 @@ fn ensure_config(layout: &Layout) -> Result<(), String> {
 }
 
 /// Chạy engine với thư mục làm việc là data\user, để log, save và replay
-/// nằm cùng chỗ với VERA.INI, không bao giờ ghi vào data\game.
+/// nằm cùng chỗ với HAITRUONG.INI, không bao giờ ghi vào data\game.
 fn launch(layout: &Layout, args: Vec<OsString>) -> Result<(), String> {
     Command::new(layout.engine_exe())
         .args(args)
@@ -200,7 +200,7 @@ fn launch(layout: &Layout, args: Vec<OsString>) -> Result<(), String> {
         .map_err(|e| format!("Không khởi động được {}: {e}", layout.engine_exe().display()))
 }
 
-/// Gọi `vera20k --check-game-data` — dùng đúng bộ đọc file mà engine dùng khi chơi.
+/// Gọi `haitruongit --check-game-data` — dùng đúng bộ đọc file mà engine dùng khi chơi.
 fn check(layout: &Layout) -> Result<(), String> {
     if !layout.engine_exe().is_file() {
         return Err(format!("Không thấy engine: {}", layout.engine_exe().display()));

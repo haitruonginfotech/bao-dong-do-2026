@@ -1,0 +1,31 @@
+[Unit]
+Description=Hai Truong IT authenticated gameplay relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Wait for execve before deployment verifies the running image.
+# https://www.freedesktop.org/software/systemd/man/255/systemd.service.html#Type=
+Type=exec
+User=haitruongit-relay
+Group=haitruongit-relay
+ExecStart=/usr/local/bin/haitruongit-relay
+Environment=HAITRUONG_RELAY_BIND=0.0.0.0:5000
+LoadCredential=relay-ticket-key:/etc/haitruongit/relay-ticket-key
+StateDirectory=haitruongit-relay
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target

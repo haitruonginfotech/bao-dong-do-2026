@@ -1,6 +1,0 @@
-# Phiên bản engine VERA20K mà Báo Động Đỏ 2026 dùng.
-# scripts/build-engine.* đọc file này để lấy đúng mã nguồn.
-repo   = "https://github.com/YuriPlanet/vera20k.git"
-commit = "d36d95b84"
-# Bản sao cục bộ (nếu có) được ưu tiên trước khi clone từ mạng.
-local  = "../vera20k"

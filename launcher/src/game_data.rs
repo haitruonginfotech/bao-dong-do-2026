@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-/// Các archive bắt buộc để engine VERA20K vào được menu chính (chế độ YR).
+/// Các archive bắt buộc để engine Hai Truong IT vào được menu chính (chế độ YR).
 pub const REQUIRED: &[&str] = &["ra2.mix", "ra2md.mix", "language.mix", "langmd.mix"];
 
 /// Đuôi file được chép từ game gốc. Không chép .exe/.dll (engine không cần)

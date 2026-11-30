@@ -1,0 +1,4 @@
+node_modules/
+build/
+# Written by `haitruongit build` from haitruong.json.
+examples/**/src/generated/

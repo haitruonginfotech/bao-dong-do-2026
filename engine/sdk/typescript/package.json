@@ -1,0 +1,29 @@
+{
+  "name": "@haitruongit/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript (AssemblyScript) SDK for HAI TRUONG IT simulation and client modules (rules.wasm, ui.wasm), RFC 0001 preview",
+  "type": "module",
+  "types": "index.ts",
+  "bin": {
+    "haitruongit": "bin/haitruongit.js"
+  },
+  "files": [
+    "assembly",
+    "index.ts",
+    "client.ts",
+    "bin",
+    "tsconfig.base.json",
+    "README.md",
+    "template"
+  ],
+  "dependencies": {
+    "assemblyscript": "0.28.20"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "tables": "node scripts/tables.js",
+    "test": "node scripts/test.js"
+  }
+}

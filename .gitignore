@@ -3,11 +3,11 @@
 # Build Rust
 /target/
 
-# Mã nguồn engine VERA20K được scripts/build.* lấy về (xem engine/ENGINE.toml)
-/engine/vera20k/
+# Thư mục build riêng nếu cargo chạy trong engine/
+/engine/target/
 
 # File chạy đã build — tạo lại bằng scripts/build.ps1
-/BaoDongDo2026.exe
+/Game.exe
 /data/engine/*.exe
 /data/engine/*.pdb
 /data/engine/*.dll
@@ -27,6 +27,9 @@
 *.idx
 *.sav
 *.SAV
+# ...trừ dữ liệu thử nghiệm nhỏ trong mã nguồn engine (không phải file game của EA)
+!/engine/**/*.mix
+!/engine/**/*.csf
 
 # Dữ liệu người chơi: VERA.INI, save, replay, log, Mods, Maps...
 /data/user/
@@ -42,3 +45,4 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+__pycache__/

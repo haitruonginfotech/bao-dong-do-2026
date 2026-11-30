@@ -8,7 +8,7 @@
 
 ## 2. Lần chạy đầu
 
-1. Bấm đúp **`BaoDongDo2026.exe`**.
+1. Bấm đúp **`Game.exe`**.
 2. Nếu `data\game` còn trống, trình khởi chạy tìm game gốc ở:
    - các thư mục nằm cạnh thư mục `bao-dong-do-2026` (ví dụ `D:\games\Ra2\...`),
    - `C:\Westwood\RA2`, thư mục Steam / EA / Origin mặc định.
@@ -21,40 +21,40 @@ Không tìm thấy game gốc? Chép thủ công các file `*.mix`, `*.csf`, b�
 `*.mpr` / `*.yrm` / `*.map` từ thư mục game gốc vào `data\game`, hoặc:
 
 ```bat
-BaoDongDo2026.exe --nhap-du-lieu "D:\duong\dan\toi\game-goc"
+Game.exe --nhap-du-lieu "D:\duong\dan\toi\game-goc"
 ```
 
 Bắt buộc phải có: `ra2.mix`, `ra2md.mix`, `language.mix`, `langmd.mix`.
 
 ## 3. Mang đi chơi bằng USB
 
-Chép **nguyên thư mục** `bao-dong-do-2026` (gồm `BaoDongDo2026.exe` và `data\`)
-sang USB hoặc máy khác rồi bấm `BaoDongDo2026.exe`. Không cần cài gì thêm.
+Chép **nguyên thư mục** `bao-dong-do-2026` (gồm `Game.exe` và `data\`)
+sang USB hoặc máy khác rồi bấm `Game.exe`. Không cần cài gì thêm.
 
 Mọi đường dẫn trong `data\engine\config.toml` là tương đối, nên đổi chữ ổ đĩa
 hay đổi tên thư mục đều chạy được. Save và cài đặt nằm trong `data\user`, đi
 theo USB.
 
-> Muốn gọn nhẹ khi chép: chỉ cần `BaoDongDo2026.exe` + `data\` (bỏ `launcher\`,
+> Muốn gọn nhẹ khi chép: chỉ cần `Game.exe` + `data\` (bỏ `launcher\`,
 > `engine\`, `scripts\`, `target\` — đó là mã nguồn / file build).
 
 ## 4. Các lệnh của trình khởi chạy
 
 | Lệnh | Tác dụng |
 |---|---|
-| `BaoDongDo2026.exe` | Vào game (Yuri's Revenge) |
-| `BaoDongDo2026.exe -ra2` | Chơi Red Alert 2 gốc (không có phe Yuri) |
-| `BaoDongDo2026.exe --nhap-du-lieu "<thư mục>"` | Chép dữ liệu game gốc vào `data\game` |
-| `BaoDongDo2026.exe --kiem-tra` | Kiểm tra `data\game` bằng engine, báo file thiếu |
-| `BaoDongDo2026.exe --tro-giup` | Xem trợ giúp |
+| `Game.exe` | Vào game (Yuri's Revenge) |
+| `Game.exe -ra2` | Chơi Red Alert 2 gốc (không có phe Yuri) |
+| `Game.exe --nhap-du-lieu "<thư mục>"` | Chép dữ liệu game gốc vào `data\game` |
+| `Game.exe --kiem-tra` | Kiểm tra `data\game` bằng engine, báo file thiếu |
+| `Game.exe --tro-giup` | Xem trợ giúp |
 
-Các tham số khác được chuyển nguyên cho `vera20k.exe`.
+Các tham số khác được chuyển nguyên cho `haitruongit.exe`.
 
 ## 5. Dữ liệu người chơi (`data\user`)
 
 | Thư mục / file | Nội dung |
 |---|---|
-| `VERA.INI` | Cài đặt trong menu Options |
+| `HAITRUONG.INI` | Cài đặt trong menu Options (mục `[HAITRUONG]`) |
 | `logs\` | Log engine — gửi kèm khi báo lỗi |
 | `saves\`, `replays\` | Save game, replay |
 | `Maps\` | Bản đồ thêm (`.map`, `.mpr`, `.yrm`) và bản đồ tải về khi chơi mạng |
@@ -66,7 +66,7 @@ Xoá `data\user` = đưa game về trạng thái mới cài (mất save).
 ## 6. Xử lý sự cố
 
 - **Báo thiếu engine**: chưa build — chạy `Build.bat` (mục 7).
-- **Báo thiếu file .mix**: xem mục 2; chạy `BaoDongDo2026.exe --kiem-tra` để biết cụ thể.
+- **Báo thiếu file .mix**: xem mục 2; chạy `Game.exe --kiem-tra` để biết cụ thể.
 - **Không có nhạc**: thiếu `theme.mix` / `thememd.mix` (một số bản rip bỏ nhạc) — vẫn chơi được.
 - **Không có phim**: bản rip thay phim bằng file 4 byte, trình khởi chạy bỏ qua chúng — vẫn chơi được.
 - **Màn hình đen / thoát ngay**: cập nhật driver card đồ hoạ; xem `data\user\logs\`.
@@ -93,27 +93,45 @@ Tuỳ chọn: `-BoQuaEngine` (chỉ build launcher), `-BoQuaLauncher`,
 `-CargoProfile release` (bật LTO, build lâu hơn).
 
 Script sẽ:
-1. Lấy mã nguồn VERA20K đúng commit trong `engine\ENGINE.toml` vào `engine\vera20k\`
-   (ưu tiên clone từ bản cục bộ `..\vera20k`, không có thì từ GitHub).
-2. Build engine → `data\engine\vera20k.exe` (lần đầu mất 20–60 phút).
-3. Build trình khởi chạy → `BaoDongDo2026.exe`.
+1. Build engine trong `engine\` → `data\engine\haitruongit.exe` (lần đầu mất 20–60 phút).
+2. Build trình khởi chạy → `Game.exe`.
+
+Build engine thủ công:
+
+```bat
+cd engine
+cargo build --profile fast -p haitruongit --no-default-features --bin haitruongit
+```
 
 ### Linux → Windows (cross-compile)
 
 ```sh
 sudo apt install mingw-w64 git
 rustup target add x86_64-pc-windows-gnu
-scripts/build-engine.sh
+scripts/build-engine.sh          # máy ít RAM: JOBS=1 scripts/build-engine.sh
 ```
 
-### Đổi phiên bản engine
+### Biểu tượng
 
-Sửa `commit` trong `engine/ENGINE.toml`, build lại, ghi vào `CHANGELOG.md`.
+`assets\icon.png` / `assets\icon.ico` (nền `#14191a`, màu chủ đạo `#d4fd52`) được vẽ bằng
+`python3 scripts/make-icon.py` (cần Pillow). Sửa màu hay hình trong script rồi chạy lại,
+sau đó chép `assets\icon.png` vào `engine\src\app\haitruong_icon.png` và build lại.
+
+### Sửa engine
+
+Mã nguồn engine Hai Truong IT nằm thẳng trong `engine\` — sửa trực tiếp như mọi dự án
+Rust. Nguồn gốc (fork từ VERA20K) và những gì đã đổi: `engine\UPSTREAM.md`. Script đã
+dùng để tạo fork (tái lập được): `scripts\migrate-from-vera20k.py`.
+
+Biến môi trường của engine dùng tiền tố `HAITRUONG_` (ví dụ `HAITRUONG_COMMIT`).
+Mọi thay đổi ghi vào `CHANGELOG.md`.
 
 ## 8. Git
 
 `.gitignore` chặn toàn bộ dữ liệu gốc của game (`*.mix`, `*.csf`, bản đồ, save...),
-`data\user\`, file `.exe` đã build và `engine\vera20k\`. Kiểm tra trước khi push:
+`data\user\` và các file `.exe` đã build. Mã nguồn `engine\` được đưa lên git, kể cả
+vài file `.mix` / `.csf` nhỏ dùng để chạy test (không phải dữ liệu của EA).
+Kiểm tra trước khi push:
 
 ```bat
 git status --ignored

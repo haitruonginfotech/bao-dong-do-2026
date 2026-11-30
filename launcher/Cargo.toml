@@ -1,6 +1,6 @@
 [package]
 name = "bao-dong-do-2026"
-description = "Trình khởi chạy portable cho Báo Động Đỏ 2026 (dựa trên engine VERA20K)"
+description = "Trình khởi chạy portable cho Báo Động Đỏ 2026 (engine Hai Truong IT)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,8 +8,13 @@ authors.workspace = true
 publish = false
 
 [[bin]]
-name = "BaoDongDo2026"
+name = "Game"
 path = "src/main.rs"
 
-# Không dùng crate ngoài: launcher chỉ cần std + vài hàm Win32 (MessageBoxW).
+# Khi chạy: chỉ std + vài hàm Win32 (MessageBoxW), không crate ngoài.
 [dependencies]
+
+# Khi build: nhúng biểu tượng (assets/icon.ico) và thông tin phiên bản vào Game.exe
+# (dùng rc.exe của Windows SDK, hoặc windres của mingw khi build chéo từ Linux).
+[build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
