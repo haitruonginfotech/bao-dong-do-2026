@@ -5,8 +5,9 @@
 //! Any window other than the two sizes gamemd's shell runs at shows it fitted
 //! like the menus, so it lines up with the menu that follows it.
 //!
-//! It also carries HAI TRUONG IT's own legal notice, which gamemd's splash lacks; see
-//! [`legal_notice`].
+//! It also carries Hai Truong IT's legal notice (copyright and attribution to
+//! VERA20K, the GPL notice and where the source is), drawn over the branded
+//! intro as well; see [`legal_notice`].
 
 use crate::util::time::{Duration, Instant};
 
@@ -28,6 +29,11 @@ use crate::render::shell_ui_style_assets::{
 use crate::ui::shell::geom::{RectPx, SHELL_BASE_H, SHELL_BASE_W};
 
 use super::shell_layout::window_takes_fitted_shell;
+
+#[path = "branded_intro.rs"]
+mod branded_intro;
+#[path = "intro_video.rs"]
+mod intro_video;
 
 /// One game's startup splash art: its palette, the shape drawn at exactly 640
 /// pixels wide, and the shape drawn at every other width.
@@ -78,8 +84,8 @@ const fn splash_art(yr_original_style: bool) -> SplashArt {
         RA2_SPLASH
     }
 }
-/// How long the splash stays up at least: 6 s, the maintainer's choice.
-const MINIMUM_VISIBLE_TIME: Duration = Duration::from_millis(6000);
+/// Approved branded opening duration; actual data loading is separate.
+const MINIMUM_VISIBLE_TIME: Duration = Duration::from_millis(4500);
 const TEXT_TINT: [f32; 3] = [1.0, 1.0, 1.0];
 
 const COPYRIGHT_KEY: &str = "TXT_COPYRIGHT";
@@ -92,17 +98,23 @@ const LOADING_FALLBACK: &str = "Loading...";
 /// HAI TRUONG IT's GPLv3 "Appropriate Legal Notices" (sections 0 and 5(d)): the
 /// copyright, the right to share under the license, no warranty, and where to
 /// read the license and get the source (a release build names its commit;
-/// build.rs), in the language in use. Drawn bottom left. Because the program
-/// shows them, modified versions must keep showing such a notice. The Bink
+/// build.rs), in the language in use. Displayed in Movies & Credits. The
+/// startup splash keeps a shorter product/sharing overlay. The Bink
 /// decoder and the sidebar's xBR scaler, ported from FFmpeg, are under the GPLv3
 /// too, as section 3 of FFmpeg's LGPL 2.1 allows, so FFmpeg's copyright needs no
 /// line of its own here.
-fn legal_notice() -> [String; 3] {
+pub(crate) fn legal_notice() -> [String; 3] {
     [
         crate::i18n::tr("HAITRUONG:LegalCopyright"),
         crate::i18n::tr("HAITRUONG:LegalShare"),
         crate::i18n::tr_fill("HAITRUONG:LegalSource", &[("source", &env!("HAITRUONG_SOURCE"))]),
     ]
+}
+
+/// Hai Truong IT: the startup overlay shows the full legal notice (GPL appropriate
+/// legal notices; the Credits page is no longer reachable from the menu).
+fn splash_notice() -> [String; 3] {
+    legal_notice()
 }
 
 /// The minimum on-screen hold, anchored at the first successful present.
@@ -113,15 +125,29 @@ fn legal_notice() -> [String; 3] {
 /// Arming exactly once is what makes that true: the per-frame re-present would
 /// otherwise push the deadline forward on every frame and hold the splash up
 /// forever.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct VisibleHold {
     deadline: Option<Instant>,
+    started: Option<Instant>,
+    /// [`MINIMUM_VISIBLE_TIME`], or the opening video's length.
+    minimum: Duration,
+}
+
+impl Default for VisibleHold {
+    fn default() -> Self {
+        Self {
+            deadline: None,
+            started: None,
+            minimum: MINIMUM_VISIBLE_TIME,
+        }
+    }
 }
 
 impl VisibleHold {
     fn mark_presented(&mut self, now: Instant) {
         if self.deadline.is_none() {
-            self.deadline = Some(now + MINIMUM_VISIBLE_TIME);
+            self.started = Some(now);
+            self.deadline = Some(now + self.minimum);
         }
     }
 
@@ -133,6 +159,9 @@ impl VisibleHold {
 }
 
 pub(crate) struct StartupSplashPresentation {
+    branded: Option<branded_intro::BrandedIntro>,
+    /// Hai Truong IT's opening video (`intro.htv`), in place of `branded`.
+    video: Option<intro_video::IntroVideo>,
     texture: BatchTexture,
     /// The text, drawn over the art at the window's resolution.
     lines: Vec<SplashLine>,
@@ -171,12 +200,31 @@ impl StartupSplashPresentation {
             compose_startup_splash(assets, width as usize, height as usize, yr_original_style)?;
         let lines = splash_lines(csf, font, width as i32, height as i32);
         let texture = batch.create_texture(gpu, &rgba, width, height);
+        let video = if assets.mod_selected() {
+            None
+        } else {
+            intro_video::IntroVideo::load(gpu, batch)
+                .map_err(|err| log::warn!("Opening video unavailable: {err:#}"))
+                .ok()
+                .flatten()
+        };
+        let branded = if assets.mod_selected() || video.is_some() {
+            None
+        } else {
+            Some(branded_intro::BrandedIntro::new(gpu, batch)?)
+        };
+        let mut hold = VisibleHold::default();
+        if let Some(video) = &video {
+            hold.minimum = video.duration();
+        }
         Ok(Self {
+            branded,
+            video,
             texture,
             lines,
             placement,
             composition_width: width,
-            hold: VisibleHold::default(),
+            hold,
         })
     }
 
@@ -197,6 +245,23 @@ impl StartupSplashPresentation {
             ));
         }
         instances
+    }
+
+    pub(crate) fn is_branded(&self) -> bool {
+        self.branded.is_some() || self.video.is_some()
+    }
+
+    /// The opening's sound: the video's soundtrack, or the sprite opening's signal.
+    pub(crate) fn opening_sound(&self) -> Option<crate::audio::theme::PreparedTrack> {
+        match &self.video {
+            Some(video) => video.sound(),
+            None => self.branded.as_ref().map(|_| branded_intro::sound()),
+        }
+    }
+
+    /// Consumes Escape in the intro, without opening a menu dialog.
+    pub(crate) fn skip(&mut self, now: Instant) {
+        self.hold.deadline = Some(now);
     }
 
     pub(crate) fn mark_presented(&mut self, now: Instant) {
@@ -233,6 +298,27 @@ pub(crate) fn render_and_present(
         });
     let draws = splash.map(|splash| {
         let placement = splash.placement;
+        let elapsed = splash.hold.started.map_or(0.0, |started| {
+            Instant::now().saturating_duration_since(started).as_secs_f32()
+        });
+        if let Some(video) = &splash.video {
+            let mut draws = video.draws(gpu, placement, elapsed);
+            // The legal notice stays readable over the video too.
+            draws.push(TexturedDraw {
+                texture: font.atlas(),
+                instances: splash.text_instances(font),
+            });
+            return draws;
+        }
+        if let Some(branded) = &splash.branded {
+            let mut draws = branded.draws(placement, elapsed);
+            // Keep the legal notice and "Loading..." readable over the branded intro.
+            draws.push(TexturedDraw {
+                texture: font.atlas(),
+                instances: splash.text_instances(font),
+            });
+            return draws;
+        }
         let art = SpriteInstance {
             position: [placement.x as f32, placement.y as f32],
             size: [placement.w as f32, placement.h as f32],
@@ -241,7 +327,7 @@ pub(crate) fn render_and_present(
             alpha: 1.0,
             ..SpriteInstance::default()
         };
-        [
+        vec![
             TexturedDraw {
                 texture: &splash.texture,
                 instances: vec![art],
@@ -480,7 +566,7 @@ fn paint_fitted_splash(canvas: &mut [u8], width: usize, height: usize, image: im
 /// composition, anchored to its corners: the copyright and brand bottom right
 /// and "Loading..." top left. gamemd also draws its trademark lines
 /// (`GUI:TradeMarkTop`, `GUI:TradeMarkBottom`) bottom left; HAITRUONG leaves them
-/// out, the maintainer's choice, and puts HAI TRUONG IT's notice there instead. It
+/// out, the maintainer's choice, and puts the short startup overlay there. It
 /// ends on the brand's row and moves up a row at a time while one of its lines
 /// would come within 10 px of EA's line on its row, as long translations and
 /// the 640x480 composition do.
@@ -509,7 +595,7 @@ fn splash_lines(
         line(&copyright, right(&copyright), first_bottom_y),
         line(&brand, right(&brand), second_bottom_y),
     ];
-    let notices = legal_notice();
+    let notices = splash_notice();
     let clear_of_ea_lines = |top: i32| {
         notices.iter().enumerate().all(|(index, notice)| {
             let y = top + index as i32 * row;

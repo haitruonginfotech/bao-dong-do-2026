@@ -2618,9 +2618,9 @@ fn apply_cursor_confinement_impl(platform: &mut PlatformState, verbose: bool) {
             ClientToScreen(hwnd, &mut tl);
             ClientToScreen(hwnd, &mut br);
             // Clip to the *exact* client rectangle — do NOT inset. The game's
-            // edge-scroll trigger is a one-pixel at-edge band (camera.rs
-            // `edge_scroll_intent`: `x<=0 || x>=view_w-1 || y<=0 || y>=view_h-1`),
-            // so the pointer must be able to reach the outer pixel
+            // edge-scroll trigger is a narrow at-edge band (camera.rs
+            // `edge_scroll_intent`, `EDGE_SCROLL_BAND_PX`), so the pointer
+            // must be able to reach the outer pixels
             // (x=0 / x=view_w-1). Insetting even 1px pins the pointer at
             // [1, view_w-2] and silently kills edge scrolling on all four sides.
             // The system arrow the clip edge used to expose is not suppressed

@@ -2191,6 +2191,23 @@ impl ApplicationHandler for App {
                 .record_physical_button(*button, edge.is_pressed());
         }
 
+        // Escape skips the branded opening, consumes both key edges and
+        // stops its signal immediately; it must not open the next menu.
+        if state.frontend.fullscreen_movie.is_none()
+            && let WindowEvent::KeyboardInput { event, .. } = &event
+            && event.physical_key == PhysicalKey::Code(KeyCode::Escape)
+            && !event.state.is_pressed()
+            && let Some(splash) = state.frontend.startup_splash.as_mut()
+            && splash.is_branded()
+        {
+            splash.skip(Instant::now());
+            if let Some(player) = state.audio.music_player.as_mut() {
+                player.stop();
+            }
+            state.platform.window.request_redraw();
+            return;
+        }
+
         // Native does not expose menu/game input while its process-start splash
         // owns the display. Keep close/resize/redraw operational, but discard
         // player input until the post-present deadline has elapsed. The startup

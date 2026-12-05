@@ -1,4 +1,5 @@
 # ===== Báo Động Đỏ 2026 =====
+/AI/
 
 # Build Rust
 /target/
@@ -11,6 +12,8 @@
 /data/engine/*.exe
 /data/engine/*.pdb
 /data/engine/*.dll
+# Video mở đầu đã đóng gói (~30 MB, tạo lại bằng scripts/make-intro.py)
+/data/engine/intro.htv
 
 # File GỐC của game (bản quyền Electronic Arts) — KHÔNG BAO GIỜ đưa lên git
 /data/game/*
@@ -47,5 +50,4 @@ Thumbs.db
 desktop.ini
 __pycache__/
 
-# Ghi chú / tài nguyên làm việc của công cụ AI (Codex...) — không đưa lên git
 /AI/

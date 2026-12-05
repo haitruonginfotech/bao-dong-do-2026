@@ -190,7 +190,7 @@ sys-locale = "0.3"
 # Only PNG (every image written) and ICO (the window icon) are enabled: the default
 # formats compile an AV1 encoder (rav1e) and EXR, TIFF, WebP, GIF, JPEG and QOI
 # codecs that nothing reads or writes.
-image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+image = { version = "0.25", default-features = false, features = ["png", "ico", "jpeg"] }
 
 # --- Audio ---
 # rodio is the standard Rust audio playback crate, maintained by the rust-audio org

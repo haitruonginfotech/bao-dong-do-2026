@@ -172,8 +172,9 @@ pub(crate) struct RetailOptionsProfile {
     /// screen pass, done without the key). HAITRUONG-only input preference; off by
     /// default.
     pub(crate) right_click_orders: bool,
-    /// `[HAITRUONG] LockCursor=`: keep the pointer inside the game window. Off
-    /// unless the player turns it on, so a new install leaves the pointer free.
+    /// `[HAITRUONG] LockCursor=`: keep the pointer inside the game window. Hai
+    /// Truong IT turns it on by default: a windowed game otherwise lets the
+    /// pointer slip past the edge before it can scroll the map.
     pub(crate) lock_cursor: bool,
     /// `[HAITRUONG] HaitruongIcon=`: the window, taskbar and Dock show HAITRUONG's artwork
     /// instead of Red Alert 2's red star. Off by default; the installed
@@ -412,8 +413,9 @@ impl Default for RetailOptionsProfile {
     fn default() -> Self {
         // Retail provenance: Options profile defaults —
         // `OptionsClass__SetDefaults` @ `0x005FA350`.
+        // Hai Truong IT: tốc độ mặc định = 6 trên thanh (stored 1, nhanh nhất).
         Self {
-            game_speed: 3,
+            game_speed: 1,
             difficulty: 1,
             // Native relies on the static object's zero initialization for
             // this one persisted field rather than storing it in the body.
@@ -454,7 +456,8 @@ impl Default for RetailOptionsProfile {
             show_string_keys: false,
             mouse_wheel_zoom: false,
             right_click_orders: false,
-            lock_cursor: false,
+            // Hai Truong IT: on, so edge scrolling works in a window too.
+            lock_cursor: true,
             haitruong_icon: false,
             graphics_api: GraphicsApi::Auto,
             hd_radar: false,
@@ -1402,7 +1405,7 @@ mod tests {
     #[test]
     fn profile_defaults_match_optionsclass() {
         let profile = RetailOptionsProfile::default();
-        assert_eq!(profile.game_speed, 3);
+        assert_eq!(profile.game_speed, 1);
         assert_eq!(profile.difficulty, 1);
         assert_eq!(profile.camp_difficulty, 0);
         assert_eq!(profile.scroll_method, 0);
@@ -1999,15 +2002,15 @@ ScoreVolume=0.3\nIsScoreShuffle=yes\nSoundLatency=4\nInGameMusic=no\n[HAITRUONG]
         let haitruong = ini.section(HAITRUONG_SECTION).unwrap();
         assert!(!haitruong.keys().any(|key| key.starts_with("Window")));
         let unset = load_snapshot(&startup, &output).retained_profile;
-        // The lock starts off, its icon is the red star, the radar is native
+        // The lock starts on, its icon is the red star, the radar is native
         // and the sidebar and online menus sharp, and map previews are HAITRUONG's
         // own; all six round-trip.
-        assert!(!unset.lock_cursor && !unset.haitruong_icon);
+        assert!(unset.lock_cursor && !unset.haitruong_icon);
         assert!(!unset.hd_radar && !unset.smooth_sidebar && unset.hd_map_previews);
         assert!(!unset.smooth_online_menus);
         assert_eq!(unset.graphics_api, GraphicsApi::Auto);
         let changed = RetailOptionsProfile {
-            lock_cursor: true,
+            lock_cursor: false,
             haitruong_icon: true,
             graphics_api: GraphicsApi::DirectX12,
             hd_radar: true,
@@ -2018,7 +2021,7 @@ ScoreVolume=0.3\nIsScoreShuffle=yes\nSoundLatency=4\nInGameMusic=no\n[HAITRUONG]
         }
         .transform_settings(b"");
         let changed = load_snapshot(&startup, &changed).retained_profile;
-        assert!(changed.lock_cursor && changed.haitruong_icon);
+        assert!(!changed.lock_cursor && changed.haitruong_icon);
         assert!(changed.hd_radar && changed.smooth_sidebar && !changed.hd_map_previews);
         assert!(changed.smooth_online_menus);
         assert_eq!(changed.graphics_api, GraphicsApi::DirectX12);

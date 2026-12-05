@@ -5,6 +5,12 @@
 
 ## [Chưa phát hành]
 
+### Cuộn bản đồ bằng chuột
+- Cuộn khi đưa chuột ra mép màn hình nhạy hơn: vùng kích hoạt rộng 4 điểm ảnh thay vì đúng
+  1 điểm ảnh ngoài cùng, nên đưa chuột thẳng sang trái/phải/lên/xuống cũng cuộn, không chỉ ở góc.
+- "Khóa Chuột Trong Cửa Sổ" bật mặc định: chơi ở chế độ cửa sổ, chuột không trượt ra ngoài
+  trước khi kịp cuộn. Ctrl+Alt+L hoặc Scroll Lock để thả chuột; Alt+Tab cũng tự thả.
+
 ## [0.1.0] - 2026-11-30
 
 ### Engine Hai Truong IT (fork của VERA20K)
@@ -32,14 +38,35 @@
 ### Màn hình Skirmish và ngôn ngữ
 - **Credits** chọn theo 8 mức cố định: 3.000 · 5.000 · 10.000 · 20.000 · 30.000 · 50.000 ·
   80.000 · 100.000 (giá trị cũ được đưa về mức gần nhất bên dưới). Áp dụng cả phòng LAN/online.
-- **Game Speed** đánh số lại: 0 = Không giới hạn, 1 = 90 tick/giây, 2 = nhanh nhất … 7 = chậm nhất.
+- **Game Speed** đánh số lại, số trên thanh trượt = số hiển thị: 0 = Không giới hạn,
+  1 = chậm nhất … 6 = nhanh nhất (**mặc định**, 60 tick/giây), 7 = 90 tick/giây.
+  Áp dụng cả thanh Tốc độ trong menu tạm dừng khi đang chơi.
+  Tùy chọn chung (chiến dịch, menu tạm dừng) cũng mặc định 6 thay vì 4.
 - Nút **Setups** đổi tên thành **Saved** (tiếng Việt: **Đã Lưu**) — nơi lưu sẵn bản đồ,
   người chơi và tuỳ chọn của trận Skirmish.
-- Giao diện **mặc định tiếng Việt** khi chưa chọn ngôn ngữ; đổi trong
-  Options → Enhancements & Debug → Language.
+- Giao diện **mặc định tiếng Việt** khi chưa chọn ngôn ngữ. Ô **Ngôn ngữ / Language** nằm ngay
+  trang Tùy Chọn chính (cột phải, phần Giao diện) để đổi VI ↔ EN.
+- Danh sách xổ xuống trong Tùy Chọn: tối đa 10 dòng (có thanh cuộn) và tự mở **lên trên**
+  khi gần đáy trang, không còn bị che mất các dòng cuối.
 - **Bỏ mục Movies & Credits** khỏi menu chính (cùng Sneak Peeks, danh sách phim, cuộn
   Credits); nút Options lên thay chỗ. Hết chiến dịch thì về thẳng menu chính, không chạy
   cuộn Credits. Phim trong chiến dịch (mở đầu, giữa màn) vẫn giữ.
+
+### Intro mới
+- Thay logo/intro cũ (EA_WWLOGO, phim A00_F00E) bằng **intro riêng 4,5 giây** vẽ trực tiếp
+  bằng GPU (nền than đen, xanh vàng #d4fd52, HT → tên game → biểu tượng ba phe, có âm hiệu);
+  không cần bộ giải mã phim. Esc hoặc tuỳ chọn "Bỏ qua Intro" để bỏ qua. Mod đã chọn vẫn dùng
+  intro gốc của mod. Thiết kế và mã do Codex chuẩn bị (`engine/src/app/frontend/branded_intro.rs`,
+  `intro_timing.rs`, `intro/`), đã ghép vào engine.
+- Intro bản 2 ("seal v2"): logo Hai Truong IT xuất hiện trước, chữ thương hiệu hiện bên dưới,
+  rồi chuyển sang tên game và biểu tượng ba phe (thêm lớp `intro/wordmark.png`, âm hiệu canh lại).
+- Dòng ghi công bản quyền (dựa trên VERA20K, GPL, nơi lấy mã nguồn) vẫn hiện trên màn hình intro,
+  rút gọn thành "Hai Truong IT, dựa trên VERA20K © 2026".
+- Intro video: nếu có `data/engine/intro.htv` thì game phát video đó (hình + tiếng) khi mới vào,
+  thay cho intro dựng sẵn; giữ màn hình đúng bằng độ dài video (hiện 18,5 giây), Esc để bỏ qua.
+  Tạo file bằng `python scripts/make-intro.py <video.mp4>` (cần ffmpeg): video được tách thành ảnh
+  JPEG 1024x768, 30 khung/giây, cùng âm thanh PCM, vì engine không có bộ giải mã video.
+  Thiếu file thì tự quay về intro dựng sẵn.
 
 ### Trình khởi chạy và biểu tượng
 - Trình khởi chạy đổi tên thành **`Game.exe`** (trước là `BaoDongDo2026.exe`).

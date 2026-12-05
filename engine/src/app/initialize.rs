@@ -876,7 +876,7 @@ impl App {
             gpu.set_color_vision_matrix(crate::app::state::color_vision_matrix_for(
                 options_profile.color_vision,
             ));
-            let splash = startup_splash.as_mut().filter(|_| !play_startup);
+            let splash = startup_splash.as_mut().filter(|splash| !play_startup || splash.is_branded());
             match startup_splash::render_and_present(
                 &gpu,
                 &batch_renderer,
@@ -887,7 +887,9 @@ impl App {
                 splash.as_deref(),
             ) {
                 Ok(true) => {
-                    if let Some(splash) = splash {
+                    // Show the studio card while real assets load, then anchor
+                    // native animation on the first frame after initialization.
+                    if let Some(splash) = splash && !splash.is_branded() {
                         splash.mark_presented(Instant::now());
                     }
                 }
@@ -1182,7 +1184,8 @@ impl App {
                 // `0x0052CA65`. Sealed captures and client-selected launches
                 // keep the profile untouched, like the retail options snapshot,
                 // and play nothing.
-                let play_intro = play_startup
+                let branded_startup = startup_splash.as_ref().is_some_and(|splash| splash.is_branded());
+                let play_intro = play_startup && !branded_startup
                     && game_config.as_ref().is_some_and(|config| {
                         crate::app::persistence::intro_play::consume(config.paths.settings_dir())
                     });
@@ -1542,7 +1545,18 @@ impl App {
                 // starts the first-run intro once the splash hold ends.
                 if process_movies && state.frontend.screen == GameScreen::MainMenu {
                     state.frontend.startup_intro_pending = play_intro;
-                    if play_startup {
+                    if play_startup && branded_startup {
+                        let sound = state
+                            .frontend
+                            .startup_splash
+                            .as_ref()
+                            .and_then(|splash| splash.opening_sound());
+                        if let (Some(player), Some(sound)) =
+                            (state.audio.music_player.as_mut(), sound)
+                        {
+                            player.submit(sound);
+                        }
+                    } else if play_startup {
                         Self::start_fullscreen_movie(
                             &mut state,
                             crate::app::frontend::fullscreen_movie::STARTUP_LOGO_MOVIE,

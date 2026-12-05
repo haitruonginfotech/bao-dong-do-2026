@@ -1963,6 +1963,70 @@ impl BatchRenderer {
         self.batch_texture(device, &texture, source_indices, width, height)
     }
 
+    /// Hai Truong IT: an RGBA page whose pixels are rewritten in place (the
+    /// opening video), returned with the texture to pass to
+    /// [`Self::write_streaming_texture`].
+    pub(crate) fn create_streaming_texture(
+        &self,
+        gpu: &GpuContext,
+        width: u32,
+        height: u32,
+    ) -> (wgpu::Texture, BatchTexture) {
+        let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Streaming Batch Texture"),
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view: wgpu::TextureView = texture.create_view(&Default::default());
+        let bind_group = self.source_bind_group_filtered(
+            &gpu.device,
+            &view,
+            &self.default_source_indices,
+            wgpu::FilterMode::Linear,
+        );
+        let batch = BatchTexture {
+            bind_group,
+            view,
+            source_indices: self.default_source_indices.clone(),
+            width,
+            height,
+        };
+        (texture, batch)
+    }
+
+    /// Replace the whole of a [`Self::create_streaming_texture`] page.
+    pub(crate) fn write_streaming_texture(
+        gpu: &GpuContext,
+        texture: &wgpu::Texture,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+    ) {
+        gpu.queue.write_texture(
+            texture.as_image_copy(),
+            rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(width * 4),
+                rows_per_image: Some(height),
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+
     /// HAITRUONG-only, experimental (`docs/picture-model-art.md`): an RGBA source
     /// page with its palette-index plane, both of which a render pass can draw
     /// into (`render::model_draw`), for the SHP blitters' RGBA source mode.
@@ -2103,10 +2167,22 @@ impl BatchRenderer {
         color: &wgpu::TextureView,
         source_indices: &wgpu::TextureView,
     ) -> wgpu::BindGroup {
+        self.source_bind_group_filtered(device, color, source_indices, wgpu::FilterMode::Nearest)
+    }
+
+    /// [`Self::source_bind_group`] with the sampler's filter chosen: video
+    /// frames scale smoothly instead of as pixel art.
+    fn source_bind_group_filtered(
+        &self,
+        device: &wgpu::Device,
+        color: &wgpu::TextureView,
+        source_indices: &wgpu::TextureView,
+        filter: wgpu::FilterMode,
+    ) -> wgpu::BindGroup {
         let sampler: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("Batch Sampler (Nearest)"),
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
+            label: Some("Batch Sampler"),
+            mag_filter: filter,
+            min_filter: filter,
             ..Default::default()
         });
         device.create_bind_group(&wgpu::BindGroupDescriptor {

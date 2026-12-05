@@ -452,11 +452,11 @@ impl App {
             .process_assets
             .manager()
             .and_then(|assets| assets.get_ref(CREDITS_FILE).map(<[u8]>::to_vec));
-        let Some(bytes) = bytes else {
-            log::info!("Show_Credits: {CREDITS_FILE} is not installed");
-            Self::finish_credits_roll_return(state, return_to);
-            return;
-        };
+        // Engine notices remain available even without the retail credits file.
+        let bytes = bytes.unwrap_or_else(|| {
+            log::info!("Show_Credits: {CREDITS_FILE} is not installed; showing engine notices");
+            Vec::new()
+        });
         let lookup = |key: &str| {
             state
                 .process_assets
@@ -464,11 +464,38 @@ impl App {
         };
         let config = &state.renderer.gpu.config;
         let viewport = CreditsViewport::new(config.width, config.height);
-        let lines = crate::ui::movies_credits_shell::parse_credits(
+        let font = &state.renderer.bit_font;
+        let mut lines = Vec::new();
+        let mut next_y = viewport.surface_height + 2;
+        let line_advance = (font.cell_height() as i32 + 3).max(16);
+        for notice in crate::app::frontend::startup_splash::legal_notice() {
+            let wrapped = font.wrap_layout(
+                &notice,
+                crate::app::frontend::credits_roll::CREDITS_BOX_WIDTH as u32,
+            );
+            for text in wrapped.line_texts(&notice) {
+                lines.push(crate::ui::movies_credits_shell::CreditLine {
+                    text: text.to_owned(),
+                    column: 4,
+                    y: next_y,
+                    flags: crate::ui::movies_credits_shell::CreditsLayoutFlags(
+                        crate::ui::movies_credits_shell::CreditsLayoutFlags::CENTER,
+                    ),
+                });
+                next_y += line_advance;
+            }
+            next_y += line_advance;
+        }
+        let offset = next_y - (viewport.surface_height + 2);
+        let mut retail_lines = crate::ui::movies_credits_shell::parse_credits(
             &bytes,
             viewport.surface_height,
             &lookup,
         );
+        for line in &mut retail_lines {
+            line.y += offset;
+        }
+        lines.extend(retail_lines);
         let now_ms = crate::app::match_runtime::frame_pacer::wall_clock_ms();
         // ThemeClass::Stop(0), then a silent ScoreVolume is lifted to 0.4 for
         // the CREDITS theme; the saved value is restored afterwards.

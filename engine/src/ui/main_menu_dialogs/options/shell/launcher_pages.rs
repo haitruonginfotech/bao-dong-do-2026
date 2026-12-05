@@ -70,6 +70,8 @@ pub(super) fn controls(
             check(&mut row, Check::TargetLines, x, 380);
             check(&mut row, Check::ShowHidden, x, 404);
             slider(&mut row, Slider::Scroll, right, 357, 181);
+            // Hai Truong IT: chọn ngôn ngữ ngay ở trang Tùy Chọn chính.
+            combo(&mut row, Combo::Language, right, 404);
 
             section(&mut row, Category::Audio, 440);
             for (index, id) in [Slider::Score, Slider::Sound, Slider::Voice]
@@ -88,9 +90,8 @@ pub(super) fn controls(
         Category::Enhancements => {
             heading(&mut row, "HAITRUONG:EnhancementsHeading", 46);
             for (id, xp, y) in [
-                (Combo::Language, x, 70),
-                (Combo::Sidebar, x, 129),
-                (Combo::HealthBars, x, 186),
+                (Combo::Sidebar, x, 70),
+                (Combo::HealthBars, x, 129),
                 (Combo::ColorVision, right, 70),
             ] {
                 combo(&mut row, id, xp, y);

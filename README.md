@@ -17,7 +17,8 @@ bao-dong-do-2026\
 ├─ data\
 │  ├─ engine\
 │  │  ├─ haitruongit.exe  <- engine Hai Truong IT (Rust)
-│  │  └─ config.toml      <- cấu hình, đường dẫn tương đối
+│  │  ├─ config.toml      <- cấu hình, đường dẫn tương đối
+│  │  └─ intro.htv        <- video mở đầu (tạo bằng scripts\make-intro.py)
 │  ├─ game\               <- file gốc RA2/YR (*.mix, *.csf, bản đồ) — KHÔNG có trong git
 │  └─ user\               <- HAITRUONG.INI, save, replay, log, Mods, Maps (tự tạo khi chạy)
 ├─ launcher\              <- mã nguồn trình khởi chạy (Rust)

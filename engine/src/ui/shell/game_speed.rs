@@ -26,20 +26,29 @@ pub enum SpeedContext {
 }
 
 impl SpeedContext {
+    /// Hai Truong IT (offline): vị trí thanh trượt = số hiển thị. 0 = Không giới
+    /// hạn, 1 = chậm nhất (stored 6) … 6 = nhanh nhất (stored 1, mặc định),
+    /// 7 = 90 tick/giây (stored 8). Phòng mạng giữ thứ tự gốc.
     pub const fn visual_position(self, stored: i32) -> i32 {
         match (self, stored) {
-            (Self::Offline, 0) | (Self::Network, 8) => 7,
-            (Self::Offline, 8) | (Self::Network, 0) => 6,
-            (_, 1..=6) => 6 - stored,
+            (Self::Offline, 0) => 0,
+            (Self::Offline, 8) => 7,
+            (Self::Offline, 1..=6) => 7 - stored,
+            (Self::Network, 8) => 7,
+            (Self::Network, 0) => 6,
+            (Self::Network, 1..=6) => 6 - stored,
             _ => -1,
         }
     }
 
     pub const fn stored_speed(self, position: i32) -> i32 {
         match (self, position) {
-            (Self::Offline, 7) | (Self::Network, 6) => 0,
-            (Self::Offline, 6) | (Self::Network, 7) => GAME_SPEED_90_TPS as i32,
-            _ => 6 - position,
+            (Self::Offline, 0) => 0,
+            (Self::Offline, 7) => GAME_SPEED_90_TPS as i32,
+            (Self::Offline, _) => 7 - position,
+            (Self::Network, 6) => 0,
+            (Self::Network, 7) => GAME_SPEED_90_TPS as i32,
+            (Self::Network, _) => 6 - position,
         }
     }
 
@@ -53,11 +62,10 @@ impl SpeedContext {
     }
 
     /// Compact text for the setup slider's 49-pixel value plaque.
-    /// Hai Truong IT (offline): đánh số 0 = Unlimited, 1 = 90/s, 2 = nhanh nhất
-    /// ... 7 = chậm nhất, tức `MAX_POSITION - vị trí thanh trượt`.
+    /// Hai Truong IT (offline): số hiển thị = vị trí thanh trượt (0 = Không giới hạn).
     pub fn value_text(self, stored: i32) -> String {
         if self == Self::Offline {
-            return (MAX_POSITION - self.visual_position(stored)).to_string();
+            return self.visual_position(stored).to_string();
         }
         match stored {
             0 if self == Self::Offline => crate::i18n::tr("HAITRUONG:Unlimited"),

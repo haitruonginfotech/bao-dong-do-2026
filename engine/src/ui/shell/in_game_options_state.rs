@@ -35,8 +35,9 @@ impl Default for InGameOptionsState {
     fn default() -> Self {
         // gamemd OptionsClass::SetDefaults: GameSpeed 3, ScrollRate 3,
         // DetailLevel 2, UnitActionLines 1, ShowHidden 0, ToolTips 1.
+        // Hai Truong IT: GameSpeed mặc định 1 (hiển thị 6, nhanh nhất).
         Self {
-            game_speed: 3,
+            game_speed: 1,
             speed_context: SpeedContext::Offline,
             scroll_rate: 3,
             detail_level: 2,
@@ -64,8 +65,8 @@ mod tests {
     #[test]
     fn defaults_match_gamemd_setdefaults() {
         let s = InGameOptionsState::default();
-        assert_eq!((s.game_speed, s.scroll_rate, s.detail_level), (3, 3, 2));
+        assert_eq!((s.game_speed, s.scroll_rate, s.detail_level), (1, 3, 2));
         assert!(s.unit_action_lines && !s.show_hidden && s.tooltips);
-        assert_eq!(s.game_speed_position(), 3);
+        assert_eq!(s.game_speed_position(), 6);
     }
 }

@@ -747,8 +747,13 @@ fn scroll_dir_octant(dir: ScrollDir) -> usize {
     }
 }
 
-/// Active edge-scroll intent for a cursor position. The trigger is exactly the
-/// outermost integer pixel of the whole window, sidebar included.
+/// Hai Truong IT: how deep the edge-scroll band is, in window pixels. gamemd
+/// only reacts on the outermost pixel, which a free pointer in a window keeps
+/// overshooting; a few pixels make straight edges as easy to hit as corners.
+pub(crate) const EDGE_SCROLL_BAND_PX: i32 = 4;
+
+/// Active edge-scroll intent for a cursor position: the cursor is within
+/// [`EDGE_SCROLL_BAND_PX`] of the whole window's border, sidebar included.
 pub(crate) fn edge_scroll_intent(
     cursor: (f32, f32),
     view_w: i32,
@@ -759,7 +764,8 @@ pub(crate) fn edge_scroll_intent(
     }
     let x = cursor.0.floor() as i32;
     let y = cursor.1.floor() as i32;
-    (x <= 0 || y <= 0 || x >= view_w - 1 || y >= view_h - 1)
+    let band = EDGE_SCROLL_BAND_PX - 1;
+    (x <= band || y <= band || x >= view_w - 1 - band || y >= view_h - 1 - band)
         .then(|| scroll_dir_from_octant(edge_scroll_octant(x, y, view_w, view_h)))
 }
 

@@ -1165,7 +1165,19 @@ impl OptionsDialogState {
                         // enough to clear the footer. Extra installed languages
                         // can use the window above the panel as well.
                         Some(body) => node.with(Prop::PopupBottom, Value::Int(body.y + body.h)),
-                        None => node,
+                        // Hai Truong IT: a list that would run past the status line
+                        // opens upward instead, and shows at most 10 rows with a
+                        // scrollbar, so a list near the page's foot stays visible.
+                        None => node
+                            .with(Prop::VisibleRows, Value::Int(10))
+                            .with(
+                                Prop::PopupFlipBelow,
+                                Value::Int(if layout.status_help.h > 0 {
+                                    layout.status_help.y
+                                } else {
+                                    layout.screen.1 as i32
+                                }),
+                            ),
                     }
                 }
                 // A disabled button takes the press and does nothing. The page

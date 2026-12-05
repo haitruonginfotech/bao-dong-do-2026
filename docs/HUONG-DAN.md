@@ -117,6 +117,18 @@ scripts/build-engine.sh          # máy ít RAM: JOBS=1 scripts/build-engine.sh
 `python3 scripts/make-icon.py` (cần Pillow). Sửa màu hay hình trong script rồi chạy lại,
 sau đó chép `assets\icon.png` vào `engine\src\app\haitruong_icon.png` và build lại.
 
+### Video mở đầu
+
+Khi mới vào, game phát `data\engine\intro.htv` nếu có (Esc để bỏ qua). Tạo/đổi video:
+
+```powershell
+python scripts\make-intro.py "AI\Video\ra2-intro-final-20261201-v2.mp4"
+```
+
+Cần `ffmpeg` trong PATH. Script tách video thành ảnh JPEG 1024x768, 30 khung/giây kèm âm
+thanh (tuỳ chọn `--fps`, `--size`, `--quality`). Không cần build lại engine — chỉ thay file.
+File này không đưa lên git; thiếu nó game dùng intro dựng sẵn trong engine.
+
 ### Sửa engine
 
 Mã nguồn engine Hai Truong IT nằm thẳng trong `engine\` — sửa trực tiếp như mọi dự án
